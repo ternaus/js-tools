@@ -492,6 +492,27 @@ describe("composition", () => {
       },
     ],
     [
+      "allOf > drops an empty-properties object member",
+      {
+        given: {
+          allOf: [{ type: "object", properties: {} }, { $ref: "#/components/schemas/parent" }],
+        },
+        want: `components["schemas"]["parent"]`,
+        options: {
+          ...DEFAULT_OPTIONS,
+          ctx: {
+            ...DEFAULT_OPTIONS.ctx,
+            resolve($ref) {
+              if ($ref === "#/components/schemas/parent") {
+                return { type: "object", properties: { a: { type: "string" } } } as any;
+              }
+              return undefined as any;
+            },
+          },
+        },
+      },
+    ],
+    [
       "allOf > sibling required",
       {
         given: {
