@@ -138,6 +138,14 @@ For every change:
 - add a valid case and an invalid near-miss to the rule tests when behavior
   changes.
 
+The rule tests accept every element and attribute pair in
+[`tests/fixtures/whatwg-attribute-index.js`](../tests/fixtures/whatwg-attribute-index.js),
+a dated copy of the
+[WHATWG attribute index](https://html.spec.whatwg.org/multipage/indices.html#attributes-3).
+Refresh the copy when the standard adds attributes. Keyword values match ASCII
+case-insensitively, so the table stores each keyword once, except for the
+case-sensitive `<ol type>`.
+
 Third-party HTML validators may still be useful for independent investigation,
 but they are not package dependencies and their metadata must not silently
 change this contract.

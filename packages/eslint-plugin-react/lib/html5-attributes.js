@@ -1,15 +1,16 @@
 // Checked-in HTML metadata contract maintained against the WHATWG HTML Living Standard.
 // Update the table only with a reviewed source link and run pnpm run quality:complete.
+// Attribute index: https://html.spec.whatwg.org/multipage/indices.html#attributes-3
 
 export const HTML5_GLOBAL_ATTRIBUTES = {
-  contenteditable: ['true', 'false'],
+  contenteditable: ['true', 'false', 'plaintext-only', ''],
   contextmenu: null,
   dir: ['ltr', 'rtl', 'auto'],
   draggable: ['true', 'false'],
   hidden: null,
   id: null,
   inert: null,
-  spellcheck: ['true', 'false'],
+  spellcheck: ['true', 'false', ''],
   tabindex: null,
 };
 export const HTML5_ELEMENT_ATTRIBUTES = {
@@ -70,13 +71,14 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     rel: null,
     shape: ['rect', 'circle', 'poly', 'default'],
     target: null,
+    href: null,
   },
   article: {},
   aside: {},
   audio: {
-    crossorigin: ['anonymous', 'use-credentials'],
+    crossorigin: ['anonymous', 'use-credentials', ''],
     itemprop: null,
-    preload: ['none', 'metadata', 'auto'],
+    preload: ['none', 'metadata', 'auto', ''],
     autoplay: null,
     controls: null,
     loading: ['eager', 'lazy'],
@@ -85,7 +87,10 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     src: null,
   },
   b: {},
-  base: {},
+  base: {
+    href: null,
+    target: null,
+  },
   basefont: {},
   bdi: {},
   bdo: {},
@@ -127,8 +132,12 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     form: null,
     popovertarget: null,
     popovertargetaction: null,
+    value: null,
   },
-  canvas: {},
+  canvas: {
+    height: null,
+    width: null,
+  },
   caption: {
     align: null,
   },
@@ -154,6 +163,7 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
   del: {},
   details: {
     open: null,
+    name: null,
   },
   dfn: {},
   dialog: {
@@ -176,11 +186,13 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     src: null,
     title: null,
     width: null,
+    type: null,
   },
   fieldset: {
     datafld: null,
     disabled: null,
     form: null,
+    name: null,
   },
   figcaption: {},
   figure: {},
@@ -194,6 +206,7 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     novalidate: null,
     rel: null,
     target: null,
+    name: null,
   },
   frame: {
     datafld: null,
@@ -263,11 +276,12 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     vspace: null,
     width: null,
     loading: ['eager', 'lazy'],
+    name: null,
   },
   img: {
     align: null,
     border: null,
-    crossorigin: ['anonymous', 'use-credentials'],
+    crossorigin: ['anonymous', 'use-credentials', ''],
     datafld: null,
     datasrc: null,
     decoding: ['sync', 'async', 'auto'],
@@ -293,6 +307,9 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     width: null,
     alt: null,
     loading: ['eager', 'lazy'],
+    controls: null,
+    sizes: null,
+    usemap: null,
   },
   input: {
     align: null,
@@ -382,6 +399,7 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
   },
   li: {
     type: null,
+    value: null,
   },
   link: {
     as: [
@@ -410,7 +428,7 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     ],
     blocking: ['render'],
     charset: null,
-    crossorigin: ['anonymous', 'use-credentials'],
+    crossorigin: ['anonymous', 'use-credentials', ''],
     disabled: null,
     href: null,
     integrity: null,
@@ -429,6 +447,11 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     rel: null,
     target: null,
     urn: null,
+    color: null,
+    hreflang: null,
+    media: null,
+    sizes: null,
+    type: null,
   },
   listing: {},
   main: {},
@@ -458,6 +481,7 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     name: null,
     'http-equiv': null,
     scheme: null,
+    media: null,
   },
   meter: {
     high: null,
@@ -495,6 +519,7 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     vspace: null,
     width: null,
     form: null,
+    type: null,
   },
   ol: {
     compact: null,
@@ -516,6 +541,8 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
   },
   output: {
     form: null,
+    for: null,
+    name: null,
   },
   p: {
     align: null,
@@ -544,7 +571,7 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
   samp: {},
   script: {
     async: null,
-    crossorigin: ['anonymous', 'use-credentials'],
+    crossorigin: ['anonymous', 'use-credentials', ''],
     defer: null,
     event: null,
     for: null,
@@ -564,6 +591,7 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     ],
     src: null,
     type: null,
+    blocking: ['render'],
   },
   search: {},
   section: {},
@@ -577,7 +605,9 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     form: null,
     name: null,
   },
-  slot: {},
+  slot: {
+    name: null,
+  },
   small: {},
   source: {
     type: null,
@@ -596,7 +626,10 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
   },
   strike: {},
   strong: {},
-  style: {},
+  style: {
+    blocking: ['render'],
+    media: null,
+  },
   sub: {},
   summary: {},
   sup: {},
@@ -640,7 +673,9 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     valign: null,
     width: null,
   },
-  template: {},
+  template: {
+    for: null,
+  },
   textarea: {
     autocomplete: null,
     autofocus: null,
@@ -713,10 +748,10 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
   },
   var: {},
   video: {
-    crossorigin: ['anonymous', 'use-credentials'],
+    crossorigin: ['anonymous', 'use-credentials', ''],
     height: null,
     itemprop: null,
-    preload: ['none', 'metadata', 'auto'],
+    preload: ['none', 'metadata', 'auto', ''],
     width: null,
     autoplay: null,
     controls: null,

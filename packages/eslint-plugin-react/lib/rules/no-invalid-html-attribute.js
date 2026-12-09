@@ -171,7 +171,13 @@ const exported = {
         return;
       }
 
-      if (Array.isArray(definition) && value !== null && !definition.includes(value)) {
+      // HTML matches enumerated keywords ASCII case-insensitively.
+      if (
+        Array.isArray(definition) &&
+        value !== null &&
+        !definition.includes(value) &&
+        !definition.includes(value.toLowerCase())
+      ) {
         context.report({
           data: { attribute, element, value },
           messageId: 'invalidValue',
