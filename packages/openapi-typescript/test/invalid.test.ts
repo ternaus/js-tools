@@ -27,7 +27,7 @@ describe("Invalid schemas", () => {
     ).rejects.toThrowError("Unsupported OpenAPI version: 2.0");
   });
 
-  test.each(["3.2.0", "3.10.0", "4.0.0"])("rejects unsupported OpenAPI %s before generation", async (openapi) => {
+  test.each(["3.3.0", "3.10.0", "4.0.0"])("rejects unsupported OpenAPI %s before generation", async (openapi) => {
     await expect(
       openapiTS({ openapi, info: { title: "Unsupported version", version: "1" }, paths: {} }),
     ).rejects.toThrowError(`Unsupported OpenAPI version: ${openapi}`);

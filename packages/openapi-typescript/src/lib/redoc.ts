@@ -117,7 +117,7 @@ export async function validateAndBundle(
   }
   const schema = parsed as OpenAPI3 & { swagger?: unknown };
   const supportedVersion =
-    typeof schema.openapi === "string" && /^3\.[01]\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(schema.openapi);
+    typeof schema.openapi === "string" && /^3\.[012]\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(schema.openapi);
   if (schema.swagger || !supportedVersion) {
     if (schema.swagger) {
       throw new Error("Unsupported Swagger version: 2.x. Use OpenAPI 3.x instead.");

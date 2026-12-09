@@ -42,6 +42,17 @@ client.GET("/my-url", options);
 | `middleware`      | `Middleware[]`                                                    | [See docs](middleware-auth.md)                                                                                                                                                                                                    |
 | (Fetch options)   |                                                                   | Any valid fetch option (`headers`, `mode`, `cache`, `signal`, …) ([docs](https://developer.mozilla.org/en-US/docs/Web/API/fetch#options))                                                                                         |
 
+## QUERY and additional methods
+
+For OpenAPI 3.2 documents, `client.QUERY()` calls an operation declared under `query`. Operations declared under `additionalOperations` (for example `PURGE`) are called through `client.request()` with the method written as in the document:
+
+```ts
+const { data } = await client.QUERY("/search", { body: { q: "cats" } });
+await client.request("PURGE", "/cache/{key}", { params: { path: { key: "abc" } } });
+```
+
+`client.request()` uppercases the method, so declare additional operations in upper case.
+
 ## wrapAsPathBasedClient
 
 **wrapAsPathBasedClient** wraps the result of `createClient()` to return a [Proxy](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy)-based client that allows path-indexed calls:
