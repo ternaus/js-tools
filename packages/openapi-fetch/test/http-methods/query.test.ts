@@ -62,3 +62,11 @@ describe("additionalOperations", () => {
     await client.request("PURGE", "/search", {});
   });
 });
+
+describe("path-based client", () => {
+  test("does not expose additionalOperations as a method", () => {
+    const client = wrapAsPathBasedClient(createObservedClient<paths>({}));
+    // @ts-expect-error additionalOperations is path metadata, not a method
+    client["/cache/{key}"].ADDITIONALOPERATIONS;
+  });
+});

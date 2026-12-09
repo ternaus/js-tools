@@ -8,11 +8,13 @@ export default function makeApiPathsEnum(pathsObject: PathsObject): ts.EnumDecla
   const enumMetaData = [];
 
   for (const [url, pathItemObject] of getEntries(pathsObject)) {
-    for (const [method, operation] of Object.entries(pathItemObject)) {
-      if (!["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"].includes(method)) {
-        continue;
-      }
-
+    const operations = [
+      ...Object.entries(pathItemObject).filter(([method]) =>
+        ["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"].includes(method),
+      ),
+      ...Object.entries("$ref" in pathItemObject ? {} : (pathItemObject.additionalOperations ?? {})),
+    ];
+    for (const [method, operation] of operations) {
       let pathName: string;
       if (operation.operationId) {
         pathName = operation.operationId;

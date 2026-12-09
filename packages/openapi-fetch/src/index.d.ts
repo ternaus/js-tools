@@ -261,7 +261,9 @@ export type ClientAdditionalRequestMethod<Paths extends Record<string, any>, Med
 ) => Promise<FetchResponse<Paths[Path]["additionalOperations"][Method], Init, Media>>;
 
 export type ClientForPath<PathInfo extends Record<string | number, any>, Media extends MediaType> = {
-  [Method in keyof PathInfo as Uppercase<string & Method>]: <Init extends MaybeOptionalInit<PathInfo, Method>>(
+  [Method in keyof PathInfo as Method extends "additionalOperations" ? never : Uppercase<string & Method>]: <
+    Init extends MaybeOptionalInit<PathInfo, Method>,
+  >(
     ...init: InitParam<Init, MaybeOptionalInit<PathInfo, Method>>
   ) => Promise<FetchResponse<PathInfo[Method], Init, Media>>;
 };

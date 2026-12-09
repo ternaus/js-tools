@@ -70,6 +70,26 @@ describe("OpenAPI 3.2", () => {
     ).resolves.toContain("PURGE:");
   });
 
+  test("lists QUERY and additional operations in the ApiPaths enum", async () => {
+    const doc = {
+      ...document("3.2.0", {
+        query: { operationId: "search", responses: OK },
+        additionalOperations: { PURGE: { operationId: "purge", responses: OK } },
+      }),
+    } as OpenAPI3;
+    const output = astToString(await openapiTS(doc, { makePathsEnum: true }));
+    expect(output).toMatch(/enum ApiPaths \{[^}]*search = "\/search"[^}]*purge = "\/search"/s);
+  });
+
+  test("rejects query and additionalOperations in a 3.1 document", async () => {
+    await expect(generate(document("3.1.0", { query: { responses: OK } }))).rejects.toThrowError(
+      "Property `query` is not expected here",
+    );
+    await expect(
+      generate(document("3.1.0", { additionalOperations: { PURGE: { responses: OK } } })),
+    ).rejects.toThrowError("Property `additionalOperations` is not expected here");
+  });
+
   test("leaves 3.1 output without query or additionalOperations", async () => {
     const output = await generate(document("3.1.0", { get: { responses: OK } }));
     expect(output).not.toContain("query: {");
