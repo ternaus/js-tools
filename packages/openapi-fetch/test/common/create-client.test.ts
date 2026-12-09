@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { FetchOptions, HeadersOptions } from "../../src/index.js";
+import createClient, { type FetchOptions, type HeadersOptions } from "../../src/index.js";
 import { createObservedClient } from "../helpers.js";
 import type { paths } from "./schemas/common.js";
 
@@ -12,6 +12,70 @@ describe("createClient options", () => {
     });
     await client.GET("/resources");
     expect(actualURL.href).toBe("https://api.foo.bar/v2/resources");
+  });
+
+  test("relativeFetch receives a relative baseUrl unresolved", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const client = createClient<paths>({
+      baseUrl: "/api",
+      relativeFetch: async (url, init) => {
+        calls.push({ url, init });
+        return Response.json({});
+      },
+    });
+    await client.GET("/query-params", { params: { query: { number: 2 } } });
+    expect(calls[0]?.url).toBe("/api/query-params?number=2");
+    expect(calls[0]?.init.method).toBe("GET");
+  });
+
+  test("relativeFetch receives the serialized request body and headers", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const client = createClient<any>({
+      baseUrl: "/api",
+      relativeFetch: async (url, init) => {
+        calls.push({ url, init });
+        return Response.json({});
+      },
+    });
+    await client.POST("/resources", { body: { name: "x" } });
+    expect(calls[0]?.url).toBe("/api/resources");
+    expect(calls[0]?.init.method).toBe("POST");
+    expect(new Headers(calls[0]?.init.headers).get("content-type")).toBe("application/json");
+    expect(new TextDecoder().decode(calls[0]?.init.body as ArrayBuffer)).toBe('{"name":"x"}');
+  });
+
+  test("relativeFetch is not used for an absolute baseUrl", async () => {
+    const urls: string[] = [];
+    const client = createClient<paths>({
+      baseUrl: "https://api.foo.bar",
+      fetch: async (req) => {
+        urls.push(req.url);
+        return Response.json([]);
+      },
+      relativeFetch: async () => {
+        throw new Error("unexpected");
+      },
+    });
+    await client.GET("/resources");
+    expect(urls).toEqual(["https://api.foo.bar/resources"]);
+  });
+
+  test("middleware sees a Request for a relative URL and may replace it", async () => {
+    const seen: string[] = [];
+    const client = createClient<paths>({
+      baseUrl: "/api",
+      relativeFetch: async (url) => {
+        seen.push(url);
+        return Response.json([]);
+      },
+    });
+    client.use({
+      onRequest({ request }) {
+        return new Request(request.url.replace("/api", "/v2"), request);
+      },
+    });
+    await client.GET("/resources");
+    expect(seen).toEqual(["/v2/resources"]);
   });
 
   test("baseUrl removes trailing slash", async () => {

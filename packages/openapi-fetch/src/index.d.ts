@@ -19,6 +19,11 @@ export interface ClientOptions extends Omit<RequestInit, "headers"> {
   baseUrl?: string;
   /** custom fetch (defaults to globalThis.fetch) */
   fetch?: (input: Request) => Promise<Response>;
+  /**
+   * fetch for relative URLs (for example `baseUrl: "/api"` with SvelteKit's `fetch`). Called instead of `fetch`
+   * when the final URL is relative; middleware still receives a Request on a placeholder origin.
+   */
+  relativeFetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** custom Request (defaults to globalThis.Request) */
   Request?: typeof Request;
   /** global querySerializer */
@@ -129,6 +134,7 @@ export type RequestOptions<T> = ParamsOption<T> &
     pathSerializer?: PathSerializer;
     parseAs?: ParseAs;
     fetch?: ClientOptions["fetch"];
+    relativeFetch?: ClientOptions["relativeFetch"];
     headers?: HeadersOptions;
     middleware?: Middleware[];
   };

@@ -11,6 +11,25 @@ export function randomID() {
   return lastID.toString(36);
 }
 
+const ABSOLUTE_URL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+const RELATIVE_ORIGIN = "http://relative.invalid";
+
+/** Copy a Request into a RequestInit so its relative URL can be passed to fetch separately. */
+async function requestToInit(request, requestInitExt) {
+  return {
+    ...requestInitExt,
+    method: request.method,
+    headers: request.headers,
+    body: request.body ? await request.clone().arrayBuffer() : undefined,
+    signal: request.signal,
+    credentials: request.credentials,
+    cache: request.cache,
+    redirect: request.redirect,
+    referrerPolicy: request.referrerPolicy,
+    mode: request.mode,
+  };
+}
+
 /**
  * Create an openapi-fetch client.
  * @type {import("./index.js").default}
@@ -20,6 +39,7 @@ export default function createClient(clientOptions) {
     baseUrl = "",
     Request: CustomRequest = globalThis.Request,
     fetch: baseFetch = globalThis.fetch,
+    relativeFetch: baseRelativeFetch,
     querySerializer: globalQuerySerializer,
     bodySerializer: globalBodySerializer,
     pathSerializer: globalPathSerializer,
@@ -35,6 +55,7 @@ export default function createClient(clientOptions) {
     const {
       baseUrl: localBaseUrl,
       fetch = baseFetch,
+      relativeFetch = baseRelativeFetch,
       Request = CustomRequest,
       headers,
       params = {},
@@ -100,8 +121,12 @@ export default function createClient(clientOptions) {
 
     let id;
     let options;
+    const finalURL = createFinalURL(schemaPath, { baseUrl: finalBaseUrl, params, querySerializer, pathSerializer });
+    // Request rejects relative URLs on runtimes without a document location. With `relativeFetch`,
+    // middleware sees a Request on a placeholder origin and `relativeFetch` gets the relative URL.
+    const useRelativeFetch = typeof relativeFetch === "function" && !ABSOLUTE_URL.test(finalURL);
     let request = new Request(
-      createFinalURL(schemaPath, { baseUrl: finalBaseUrl, params, querySerializer, pathSerializer }),
+      useRelativeFetch ? `${RELATIVE_ORIGIN}${finalURL.replace(/^\/*/, "/")}` : finalURL,
       requestInit,
     );
     let response;
@@ -147,7 +172,13 @@ export default function createClient(clientOptions) {
 
     if (!response) {
       try {
-        response = await fetch(request, requestInitExt);
+        response =
+          useRelativeFetch && request.url.startsWith(RELATIVE_ORIGIN)
+            ? await relativeFetch(
+                request.url.slice(RELATIVE_ORIGIN.length),
+                await requestToInit(request, requestInitExt),
+              )
+            : await fetch(request, requestInitExt);
       } catch (error) {
         let errorAfterMiddleware = error;
         // execute in reverse-array order (first priority gets last transform)
