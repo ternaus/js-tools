@@ -219,6 +219,38 @@ describe("OpenAPI 3.2", () => {
     expect(output).toMatch(/mediaTypes: \{\s*Names: string\[\];/);
   });
 
+  test("resolves media type references in request bodies, components and path-level querystrings", async () => {
+    const doc = {
+      openapi: "3.2.0",
+      info: { title: "t", version: "1" },
+      paths: {
+        "/r": {
+          parameters: [
+            {
+              name: "qs",
+              in: "querystring",
+              required: true,
+              content: {
+                "Application/X-WWW-Form-Urlencoded; charset=utf-8": {
+                  schema: { type: "object", properties: { a: { type: "string" } } },
+                },
+              },
+            },
+          ],
+          post: {
+            requestBody: { content: { "application/json": { $ref: "#/components/mediaTypes/M" } } },
+            responses: OK,
+          },
+        },
+      },
+      components: { mediaTypes: { M: { schema: { type: "string" } }, N: { $ref: "#/components/mediaTypes/M" } } },
+    } as OpenAPI3;
+    const output = await generate(doc);
+    expect(output).toContain('"application/json": components["mediaTypes"]["M"];');
+    expect(output).toContain('N: components["mediaTypes"]["M"];');
+    expect(output).toMatch(/post: \{\s*parameters: \{[^}]*querystring: \{\s*a\?: string;/s);
+  });
+
   test("accepts the other 3.2 fields without changing the types", async () => {
     const doc = {
       openapi: "3.2.0",

@@ -85,6 +85,17 @@ describe("in: querystring", () => {
     expect(new URL(url).search).toBe("?tag=a%20b&page=2");
   });
 
+  test("ignores a custom querySerializer for the querystring object", async () => {
+    let url = "";
+    const client = createObservedClient<paths>({ querySerializer: () => "custom=1" }, async (req) => {
+      url = req.url;
+      return Response.json([]);
+    });
+    await client.GET("/filter", { params: { querystring: { tag: "a" } } });
+    // the custom serializer still owns `query`; the querystring object is appended form-urlencoded
+    expect(new URL(url).search).toBe("?custom=1&tag=a");
+  });
+
   test("sends a string as the whole query string", async () => {
     let url = "";
     const client = createObservedClient<paths>({}, async (req) => {

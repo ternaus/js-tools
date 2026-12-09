@@ -57,7 +57,7 @@ await client.request("PURGE", "/cache/{key}", { params: { path: { key: "abc" } }
 
 A parameter with `in: querystring` describes the whole query string and cannot be combined with `in: query` parameters. It is passed as `params.querystring`:
 
-- For `application/x-www-form-urlencoded` content the type is the schema (an object), and the client serializes it with the `querySerializer`.
+- For `application/x-www-form-urlencoded` content the type is the schema (an object), and the client serializes it as form-urlencoded with the default query serializer. A custom `querySerializer` applies to `query` parameters only.
 - For any other media type, such as `application/json`, the type is `string`: serialize and percent-encode it yourself. A string is appended to the URL as it is, without a leading `?`.
 
 ```ts

@@ -380,7 +380,7 @@ export declare function createFinalURL<O>(
     baseUrl: string;
     params: {
       query?: Record<string, unknown>;
-      /** OpenAPI 3.2 `in: querystring`: a serialized string, or an object serialized with the querySerializer */
+      /** OpenAPI 3.2 `in: querystring`: a serialized string, or an object serialized as form-urlencoded */
       querystring?: string | Record<string, unknown>;
       path?: Record<string, unknown>;
     };
