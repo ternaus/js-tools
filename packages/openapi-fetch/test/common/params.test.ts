@@ -1,5 +1,5 @@
 import { assertType, describe, expect, test } from "vitest";
-import { createQuerySerializer, type QuerySerializerOptions } from "../../src/index.js";
+import { createQuerySerializer, defaultPathSerializer, type QuerySerializerOptions } from "../../src/index.js";
 import { createObservedClient } from "../helpers.js";
 import type { components, paths } from "./schemas/common.js";
 
@@ -643,6 +643,10 @@ describe("parameter names", () => {
   test("keep brackets, so deepObject names stay readable", () => {
     expect(serialize({ filter: { a: "1" } })).toBe("filter[a]=1");
     expect(serialize({ "filter[a]": "1" })).toBe("filter[a]=1");
+  });
+
+  test("stay literal in matrix path parameters", () => {
+    expect(defaultPathSerializer("/{;p*}", { p: { "a&b": "1" } })).toBe("/;a&b=1");
   });
 
   test("are encoded without explode", () => {

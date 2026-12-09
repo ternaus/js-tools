@@ -421,12 +421,13 @@ export function createPathBasedClient(clientOptions) {
  * @type {import("./index.js").serializePrimitiveParam}
  */
 /**
- * Encode a parameter name so it cannot add fields to the query string. Brackets stay as they are:
- * `deepObject` names (`filter[a]`) rely on them and they cannot split a field.
+ * Query names are encoded so they cannot add fields to the query string; path names (matrix style) are left alone.
+ * Brackets stay as they are: `deepObject` names (`filter[a]`) rely on them and they cannot split a field.
  * @param {string} name
+ * @param {{ encodeNames?: boolean } | undefined} options
  */
-function encodeParamName(name) {
-  return encodeURIComponent(name).replace(/%5B/gi, "[").replace(/%5D/gi, "]");
+function encodeParamName(name, options) {
+  return options?.encodeNames ? encodeURIComponent(name).replace(/%5B/gi, "[").replace(/%5D/gi, "]") : name;
 }
 
 export function serializePrimitiveParam(name, value, options) {
@@ -438,7 +439,7 @@ export function serializePrimitiveParam(name, value, options) {
       "Deeply-nested arrays/objects aren’t supported. Provide your own `querySerializer()` to handle these.",
     );
   }
-  return `${encodeParamName(name)}=${options?.allowReserved === true ? value : encodeURIComponent(value)}`;
+  return `${encodeParamName(name, options)}=${options?.allowReserved === true ? value : encodeURIComponent(value)}`;
 }
 
 /**
@@ -460,18 +461,21 @@ export function serializeObjectParam(name, value, options) {
   // explode: false
   if (options.style !== "deepObject" && options.explode === false) {
     for (const k in value) {
-      values.push(encodeParamName(k), options.allowReserved === true ? value[k] : encodeURIComponent(value[k]));
+      values.push(
+        encodeParamName(k, options),
+        options.allowReserved === true ? value[k] : encodeURIComponent(value[k]),
+      );
     }
     const final = values.join(","); // note: values are always joined by comma in explode: false (but joiner can prefix)
     switch (options.style) {
       case "form": {
-        return `${encodeParamName(name)}=${final}`;
+        return `${encodeParamName(name, options)}=${final}`;
       }
       case "label": {
         return `.${final}`;
       }
       case "matrix": {
-        return `;${encodeParamName(name)}=${final}`;
+        return `;${encodeParamName(name, options)}=${final}`;
       }
       default: {
         return final;
@@ -509,10 +513,10 @@ export function serializeArrayParam(name, value, options) {
         return `.${final}`;
       }
       case "matrix": {
-        return `;${encodeParamName(name)}=${final}`;
+        return `;${encodeParamName(name, options)}=${final}`;
       }
       default: {
-        return `${encodeParamName(name)}=${final}`;
+        return `${encodeParamName(name, options)}=${final}`;
       }
     }
   }
@@ -555,6 +559,7 @@ export function createQuerySerializer(options) {
               explode: true,
               ...options?.array,
               allowReserved: options?.allowReserved || false,
+              encodeNames: true,
             }),
           );
           continue;
@@ -566,11 +571,12 @@ export function createQuerySerializer(options) {
               explode: true,
               ...options?.object,
               allowReserved: options?.allowReserved || false,
+              encodeNames: true,
             }),
           );
           continue;
         }
-        search.push(serializePrimitiveParam(name, value, options));
+        search.push(serializePrimitiveParam(name, value, { ...options, encodeNames: true }));
       }
     }
     return search.join("&");
