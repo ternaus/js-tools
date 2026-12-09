@@ -21,7 +21,7 @@ const upstreamSupport = new URL("upstream-rule-support.md", siteRoot);
 writeFileSync(upstreamSupport, readFileSync(upstreamSupport, "utf8").replace("rules/README.md", "rules/index.md"));
 for (const path of ["html-react-attribute-contract.md", "rules/no-invalid-html-attribute.md"]) {
   const file = new URL(path, siteRoot);
-  writeFileSync(file, readFileSync(file, "utf8").replace(/\]\(\.\.\/(?:\.\.\/)?lib\//g, `](${packageUrl}/lib/`));
+  writeFileSync(file, readFileSync(file, "utf8").replace(/\]\(\.\.\/(?:\.\.\/)?(lib|tests)\//g, `](${packageUrl}/$1/`));
 }
 const helpersRoot = new URL("../docs/openapi-typescript-helpers/", import.meta.url);
 mkdirSync(helpersRoot, { recursive: true });
