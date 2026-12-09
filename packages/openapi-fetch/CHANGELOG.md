@@ -1,5 +1,11 @@
 # openapi-fetch
 
+## 1.3.2
+
+### Patch Changes
+
+- [#53](https://github.com/ternaus/js-tools/pull/53) [`6c80328`](https://github.com/ternaus/js-tools/commit/6c803286128ca6b95f8a20ee5b5454878da2ff45) Thanks [@ternaus](https://github.com/ternaus)! - Fix two broken documentation links in the README.
+
 ## 1.3.1
 
 ### Patch Changes
