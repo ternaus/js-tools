@@ -48,3 +48,5 @@ Edit OpenAPI Markdown in `docs/`. Edit ESLint rule documentation in `packages/es
 Check the [open issues](https://github.com/ternaus/js-tools/issues) before starting work. Discuss new features and breaking API changes in an issue first. Preserve the original authorship and license notices.
 
 For a publishable change, run `pnpm exec changeset` from the root and describe the user-visible effect. Packages keep independent versions. The release workflow uses these changesets to prepare a version PR.
+
+Do not merge the version PR while a fixable issue is open. List the open issues first, fix each one that can be fixed now in its own pull request, and let it ship in the same release. An issue may stay open across a release only with a named blocker: another project's release, a maintainer decision, or work too large for this release.
