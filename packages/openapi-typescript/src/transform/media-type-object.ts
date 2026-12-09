@@ -11,8 +11,12 @@ export default function transformMediaTypeObject(
   mediaTypeObject: MediaTypeObject,
   options: TransformNodeOptions,
 ): ts.TypeNode {
-  if (!mediaTypeObject.schema) {
-    return UNKNOWN;
+  if (mediaTypeObject.schema) {
+    return transformSchemaObject(mediaTypeObject.schema, options);
   }
-  return transformSchemaObject(mediaTypeObject.schema, options);
+  // OpenAPI 3.2: a sequential media type (text/event-stream, application/jsonl, ...) is an ordered array of items
+  if (mediaTypeObject.itemSchema) {
+    return transformSchemaObject({ type: "array", items: mediaTypeObject.itemSchema }, options);
+  }
+  return UNKNOWN;
 }
