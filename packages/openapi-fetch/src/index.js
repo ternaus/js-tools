@@ -26,14 +26,18 @@ function relativeURLOf(request, placeholderHref, relativeURL) {
   return url.origin === RELATIVE_ORIGIN ? `${url.pathname}${url.search}${url.hash}` : undefined;
 }
 
-/** Copy a Request into a RequestInit so its relative URL can be passed to fetch separately. */
-function requestToInit(request, requestInitExt) {
+/**
+ * Copy a Request into a RequestInit so its relative URL can be passed to fetch separately.
+ * The body streams, except with `keepalive`, which native fetch only accepts for buffered bodies.
+ */
+async function requestToInit(request, requestInitExt) {
+  const buffered = request.keepalive && request.body;
   return {
     ...requestInitExt,
     method: request.method,
     headers: request.headers,
-    body: request.body ?? undefined,
-    ...(request.body ? { duplex: "half" } : {}),
+    body: buffered ? await request.arrayBuffer() : (request.body ?? undefined),
+    ...(request.body && !buffered ? { duplex: "half" } : {}),
     signal: request.signal,
     credentials: request.credentials,
     cache: request.cache,
@@ -193,7 +197,7 @@ export default function createClient(clientOptions) {
         response =
           relativeURL === undefined
             ? await fetch(request, requestInitExt)
-            : await relativeFetch(relativeURL, requestToInit(request, requestInitExt));
+            : await relativeFetch(relativeURL, await requestToInit(request, requestInitExt));
       } catch (error) {
         let errorAfterMiddleware = error;
         // execute in reverse-array order (first priority gets last transform)

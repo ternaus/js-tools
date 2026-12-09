@@ -41,6 +41,7 @@ describe("createClient options", () => {
     expect(calls[0]?.url).toBe("/api/resources");
     expect(calls[0]?.init.method).toBe("POST");
     expect(new Headers(calls[0]?.init.headers).get("content-type")).toBe("application/json");
+    expect(calls[0]?.init.body).toBeInstanceOf(ReadableStream);
     expect(await new Response(calls[0]?.init.body as ReadableStream).text()).toBe('{"name":"x"}');
     expect(calls[0]?.init).toMatchObject({ duplex: "half" });
   });
@@ -95,6 +96,20 @@ describe("createClient options", () => {
     expect(init?.keepalive).toBe(true);
     expect(init?.integrity).toBe("sha256-abc");
     expect(init?.referrer).toBe("about:client");
+  });
+
+  test("relativeFetch gets a buffered body with keepalive, which a native Request accepts", async () => {
+    let request: Request | undefined;
+    const client = createClient<any>({
+      baseUrl: "/api",
+      keepalive: true,
+      relativeFetch: async (url, init) => {
+        request = new Request(`http://localhost${url}`, init);
+        return Response.json({});
+      },
+    });
+    await client.POST("/resources", { body: { name: "x" } });
+    expect(await request?.text()).toBe('{"name":"x"}');
   });
 
   test("relativeFetch is not used for an absolute baseUrl", async () => {
