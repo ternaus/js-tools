@@ -647,7 +647,9 @@ export function createFinalURL(pathname, options) {
   if (options.params?.path) {
     finalURL = options.pathSerializer(finalURL, options.params.path);
   }
-  let search = options.querySerializer(options.params.query ?? {});
+  // `in: querystring` excludes `in: query`: do not hand the custom serializer an empty object for it
+  const onlyQuerystring = options.params.query === undefined && options.params.querystring !== undefined;
+  let search = onlyQuerystring ? "" : options.querySerializer(options.params.query ?? {});
   if (search.startsWith("?")) {
     search = search.slice(1);
   }

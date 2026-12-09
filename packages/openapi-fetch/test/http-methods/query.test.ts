@@ -92,8 +92,8 @@ describe("in: querystring", () => {
       return Response.json([]);
     });
     await client.GET("/filter", { params: { querystring: { tag: "a" } } });
-    // the custom serializer still owns `query`; the querystring object is appended form-urlencoded
-    expect(new URL(url).search).toBe("?custom=1&tag=a");
+    // the custom serializer owns `query` only and is not called for a querystring-only request
+    expect(new URL(url).search).toBe("?tag=a");
   });
 
   test("sends a string as the whole query string", async () => {
