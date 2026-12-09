@@ -230,6 +230,15 @@ export function transformSchemaObjectWithComposition(
     return output;
   }
 
+  /** `{type: "object"}`, optionally with an empty `properties`, adds no constraint to an allOf. */
+  function isUnconstrainedObject(item: SchemaObject | ReferenceObject): boolean {
+    if ("$ref" in item || item.type !== "object") {
+      return false;
+    }
+    const { type: _type, properties, ...rest } = item;
+    return Object.keys(rest).length === 0 && (!properties || Object.keys(properties).length === 0);
+  }
+
   /** Collect allOf with Omit<> for discriminators */
   function collectAllOfCompositions(items: (SchemaObject | ReferenceObject)[], required?: string[]): ts.TypeNode[] {
     const output: ts.TypeNode[] = [];
@@ -238,7 +247,7 @@ export function transformSchemaObjectWithComposition(
       return schema?.type === "object" && !schema.nullable && ("$ref" in item || Object.keys(item).length > 1);
     });
     for (const item of items) {
-      if (hasObjectConstraint && !("$ref" in item) && item.type === "object" && Object.keys(item).length === 1) {
+      if (hasObjectConstraint && isUnconstrainedObject(item)) {
         continue;
       }
       let itemType: ts.TypeNode;
