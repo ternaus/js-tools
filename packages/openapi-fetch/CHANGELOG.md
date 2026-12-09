@@ -1,5 +1,16 @@
 # openapi-fetch
 
+## 1.2.0
+
+### Minor Changes
+
+- [#42](https://github.com/ternaus/js-tools/pull/42) [`eb84c12`](https://github.com/ternaus/js-tools/commit/eb84c12e3e8c72a537c1f934920e7a62e6d8e880) Thanks [@ternaus](https://github.com/ternaus)! - Accept `openapi: 3.2.x` documents and add the first OpenAPI 3.2 constructs. The generator emits a path item's `query` operation and its `additionalOperations` (keyed by the method as written) in `paths`; both are checked for path parameters and omitted from 3.0 and 3.1 output. `HttpMethod` gains `"query"`, and the helpers export `AdditionalMethod` and `PathsWithAdditionalMethod`. `openapi-fetch` adds `client.QUERY()` and types `client.request()` for additional operations. Streaming `itemSchema`, `in: querystring` and the remaining 3.2 additions follow in later releases (issue [#34](https://github.com/ternaus/js-tools/issues/34)).
+
+### Patch Changes
+
+- Updated dependencies [[`eb84c12`](https://github.com/ternaus/js-tools/commit/eb84c12e3e8c72a537c1f934920e7a62e6d8e880)]:
+  - @ternaus/openapi-typescript-helpers@1.1.0
+
 ## 1.1.1
 
 ### Patch Changes
