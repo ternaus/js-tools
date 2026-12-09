@@ -1,5 +1,11 @@
 # openapi-typescript
 
+## 9.0.2
+
+### Patch Changes
+
+- [#39](https://github.com/ternaus/js-tools/pull/39) [`f16cd73`](https://github.com/ternaus/js-tools/commit/f16cd731b72720924502602d2e83678a54d9ba25) Thanks [@ternaus](https://github.com/ternaus)! - Drop an empty-properties `allOf` object member only when another member independently constrains the result to an object, and ignore annotations such as `description` on it. A lone `{type: object, properties: {}}` member keeps its previous output instead of becoming `unknown`, and a non-object sibling no longer makes the intersection accept primitives.
+
 ## 9.0.1
 
 ### Patch Changes
