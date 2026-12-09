@@ -38,6 +38,9 @@ ruleTester.run('no-invalid-html-attribute', rule, {
     '<fieldset form="checkout" />',
     '<object form="checkout" />',
     '<output form="checkout" />',
+    '<progress max={total} value={done} />',
+    '<meter min={0} max={1} low={0.25} high={0.75} optimum={0.5} value={0.4} />',
+    '<data value="8">Eight</data>',
     '<form target="popupwindow" />',
     '<button formTarget="popupwindow" />',
     '<a href="/docs" target="_BLANK" />',
@@ -75,6 +78,18 @@ ruleTester.run('no-invalid-html-attribute', rule, {
     {
       code: '<div value="queued" />',
       errors: [{ messageId: 'invalidAttribute', data: { attribute: 'value', element: 'div' } }],
+    },
+    {
+      code: '<progress min={0} max={10} />',
+      errors: [{ messageId: 'invalidAttribute', data: { attribute: 'min', element: 'progress' } }],
+    },
+    {
+      code: '<meter step={1} value={0.4} />',
+      errors: [{ messageId: 'invalidAttribute', data: { attribute: 'step', element: 'meter' } }],
+    },
+    {
+      code: '<data max="8">Eight</data>',
+      errors: [{ messageId: 'invalidAttribute', data: { attribute: 'max', element: 'data' } }],
     },
     {
       code: '<button type="link" />',

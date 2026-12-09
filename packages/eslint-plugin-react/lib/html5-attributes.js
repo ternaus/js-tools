@@ -146,7 +146,9 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
   colgroup: {
     span: null,
   },
-  data: {},
+  data: {
+    value: null,
+  },
   datalist: {},
   dd: {},
   del: {},
@@ -457,7 +459,14 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
     'http-equiv': null,
     scheme: null,
   },
-  meter: {},
+  meter: {
+    high: null,
+    low: null,
+    max: null,
+    min: null,
+    optimum: null,
+    value: null,
+  },
   multicol: {},
   nav: {},
   nextid: {},
@@ -521,7 +530,10 @@ export const HTML5_ELEMENT_ATTRIBUTES = {
   pre: {
     width: null,
   },
-  progress: {},
+  progress: {
+    max: null,
+    value: null,
+  },
   q: {},
   rb: {},
   rp: {},
