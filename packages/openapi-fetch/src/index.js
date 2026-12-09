@@ -420,6 +420,15 @@ export function createPathBasedClient(clientOptions) {
  * Serialize primitive param values
  * @type {import("./index.js").serializePrimitiveParam}
  */
+/**
+ * Encode a parameter name so it cannot add fields to the query string. Brackets stay as they are:
+ * `deepObject` names (`filter[a]`) rely on them and they cannot split a field.
+ * @param {string} name
+ */
+function encodeParamName(name) {
+  return encodeURIComponent(name).replace(/%5B/gi, "[").replace(/%5D/gi, "]");
+}
+
 export function serializePrimitiveParam(name, value, options) {
   if (value === undefined || value === null) {
     return "";
@@ -429,7 +438,7 @@ export function serializePrimitiveParam(name, value, options) {
       "Deeply-nested arrays/objects aren’t supported. Provide your own `querySerializer()` to handle these.",
     );
   }
-  return `${name}=${options?.allowReserved === true ? value : encodeURIComponent(value)}`;
+  return `${encodeParamName(name)}=${options?.allowReserved === true ? value : encodeURIComponent(value)}`;
 }
 
 /**
@@ -451,18 +460,18 @@ export function serializeObjectParam(name, value, options) {
   // explode: false
   if (options.style !== "deepObject" && options.explode === false) {
     for (const k in value) {
-      values.push(k, options.allowReserved === true ? value[k] : encodeURIComponent(value[k]));
+      values.push(encodeParamName(k), options.allowReserved === true ? value[k] : encodeURIComponent(value[k]));
     }
     const final = values.join(","); // note: values are always joined by comma in explode: false (but joiner can prefix)
     switch (options.style) {
       case "form": {
-        return `${name}=${final}`;
+        return `${encodeParamName(name)}=${final}`;
       }
       case "label": {
         return `.${final}`;
       }
       case "matrix": {
-        return `;${name}=${final}`;
+        return `;${encodeParamName(name)}=${final}`;
       }
       default: {
         return final;
@@ -500,10 +509,10 @@ export function serializeArrayParam(name, value, options) {
         return `.${final}`;
       }
       case "matrix": {
-        return `;${name}=${final}`;
+        return `;${encodeParamName(name)}=${final}`;
       }
       default: {
-        return `${name}=${final}`;
+        return `${encodeParamName(name)}=${final}`;
       }
     }
   }

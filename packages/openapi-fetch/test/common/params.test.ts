@@ -1,5 +1,5 @@
 import { assertType, describe, expect, test } from "vitest";
-import type { QuerySerializerOptions } from "../../src/index.js";
+import { createQuerySerializer, type QuerySerializerOptions } from "../../src/index.js";
 import { createObservedClient } from "../helpers.js";
 import type { components, paths } from "./schemas/common.js";
 
@@ -625,5 +625,32 @@ describe("params", () => {
         expect(`${actualURL.pathname}${actualURL.search}`).toBe("/resources/789?query");
       });
     });
+  });
+});
+
+describe("parameter names", () => {
+  const serialize = createQuerySerializer();
+
+  test("cannot add or split query fields", () => {
+    expect(serialize({ "a&admin=true": "1", "b c": "2", "d=e": "3" })).toBe("a%26admin%3Dtrue=1&b%20c=2&d%3De=3");
+  });
+
+  test("are encoded for arrays and objects too", () => {
+    expect(serialize({ "x&y": ["1", "2"] })).toBe("x%26y=1&x%26y=2");
+    expect(serialize({ "x&y": { "k&l": "v" } })).toBe("x%26y[k%26l]=v");
+  });
+
+  test("keep brackets, so deepObject names stay readable", () => {
+    expect(serialize({ filter: { a: "1" } })).toBe("filter[a]=1");
+    expect(serialize({ "filter[a]": "1" })).toBe("filter[a]=1");
+  });
+
+  test("are encoded without explode", () => {
+    const form = createQuerySerializer({
+      array: { style: "form", explode: false },
+      object: { style: "form", explode: false },
+    });
+    expect(form({ "x&y": ["1", "2"] })).toBe("x%26y=1,2");
+    expect(form({ "x&y": { "k&l": "v" } })).toBe("x%26y=k%26l,v");
   });
 });
