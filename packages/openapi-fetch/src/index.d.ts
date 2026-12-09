@@ -255,7 +255,7 @@ export type ClientAdditionalRequestMethod<Paths extends Record<string, any>, Med
   Path extends PathsWithAdditionalMethod<Paths, Method>,
   Init extends MaybeOptionalInit<Paths[Path]["additionalOperations"], Method>,
 >(
-  method: Method,
+  method: string extends Method ? never : Method,
   url: Path,
   ...init: InitParam<Init, MaybeOptionalInit<Paths[Path]["additionalOperations"], Method>>
 ) => Promise<FetchResponse<Paths[Path]["additionalOperations"][Method], Init, Media>>;

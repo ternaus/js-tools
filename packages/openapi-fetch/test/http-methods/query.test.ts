@@ -56,8 +56,11 @@ describe("additionalOperations", () => {
 
   test("request() rejects methods and paths that are not declared", async () => {
     const client = createObservedClient<paths>({});
+    const anyMethod: string = "PURGE";
     // @ts-expect-error LINK is not an additional operation of this document
     await client.request("LINK", "/cache/{key}", { params: { path: { key: "abc" } } });
+    // @ts-expect-error a method held in a plain string variable cannot be checked against the document
+    await client.request(anyMethod, "/cache/{key}", { params: { path: { key: "abc" } } });
     // @ts-expect-error /search has no PURGE operation
     await client.request("PURGE", "/search", {});
   });
