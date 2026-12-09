@@ -67,6 +67,10 @@ const KNOWN_ATTRIBUTES = new Set([
 const NAVIGABLE_TARGET_ATTRIBUTES = new Set(['formtarget', 'target']);
 const NAVIGABLE_TARGET_KEYWORDS = new Set(['_blank', '_parent', '_self', '_top']);
 const ASCII_TAB_OR_NEWLINE_PATTERN = /[\t\n]/u;
+const ASCII_WHITESPACE_PATTERN = /[\t\n\f\r ]+/u;
+const ASCII_UPPERCASE_PATTERN = /[A-Z]/gu;
+// Space-separated token sets whose tokens match exactly, unlike single enumerated keywords.
+const TOKEN_SET_ATTRIBUTES = new Set(['blocking']);
 
 function normalizeAttribute(name) {
   const lowercase = name.toLowerCase();
@@ -106,6 +110,17 @@ function isValidNavigableTarget(value) {
   }
   // WHATWG only excludes a target name containing both ASCII tab/newline and "<".
   return !(ASCII_TAB_OR_NEWLINE_PATTERN.test(value) && value.includes('<'));
+}
+
+function isAllowedValue(attribute, allowedValues, value) {
+  if (TOKEN_SET_ATTRIBUTES.has(attribute)) {
+    return value.split(ASCII_WHITESPACE_PATTERN).every((token) => token === '' || allowedValues.includes(token));
+  }
+  // HTML matches enumerated keywords ASCII case-insensitively; toLowerCase would also fold U+212A to "k".
+  return (
+    allowedValues.includes(value) ||
+    allowedValues.includes(value.replace(ASCII_UPPERCASE_PATTERN, (letter) => letter.toLowerCase()))
+  );
 }
 
 function getAttributeDefinition(element, elementAttributes, attribute) {
@@ -171,7 +186,7 @@ const exported = {
         return;
       }
 
-      if (Array.isArray(definition) && value !== null && !definition.includes(value)) {
+      if (Array.isArray(definition) && value !== null && !isAllowedValue(attribute, definition, value)) {
         context.report({
           data: { attribute, element, value },
           messageId: 'invalidValue',
