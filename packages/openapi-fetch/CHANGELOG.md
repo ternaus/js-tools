@@ -1,5 +1,11 @@
 # openapi-fetch
 
+## 1.1.1
+
+### Patch Changes
+
+- [#40](https://github.com/ternaus/js-tools/pull/40) [`08c26b2`](https://github.com/ternaus/js-tools/commit/08c26b258435b51befc56869a3defa246aa7dee2) Thanks [@ternaus](https://github.com/ternaus)! - Harden `relativeFetch`: match the placeholder origin exactly, pass `api`, `./api` and `//host/path` base URLs through unchanged, forward the request body as a stream with `duplex: "half"`, and forward `keepalive`, `integrity` and `referrer`. Document the per-request option.
+
 ## 1.1.0
 
 ### Minor Changes
