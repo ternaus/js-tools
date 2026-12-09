@@ -11,22 +11,38 @@ export function randomID() {
   return lastID.toString(36);
 }
 
-const ABSOLUTE_URL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+const URL_SCHEME = /^[a-z][a-z\d+.-]*:/i;
 const RELATIVE_ORIGIN = "http://relative.invalid";
 
+/**
+ * The URL to give `relativeFetch`: the original relative string while the request still has the placeholder
+ * URL, a root-relative URL if middleware rewrote it within the placeholder origin, otherwise undefined.
+ */
+function relativeURLOf(request, placeholderHref, relativeURL) {
+  if (request.url === placeholderHref) {
+    return relativeURL;
+  }
+  const url = new URL(request.url);
+  return url.origin === RELATIVE_ORIGIN ? `${url.pathname}${url.search}${url.hash}` : undefined;
+}
+
 /** Copy a Request into a RequestInit so its relative URL can be passed to fetch separately. */
-async function requestToInit(request, requestInitExt) {
+function requestToInit(request, requestInitExt) {
   return {
     ...requestInitExt,
     method: request.method,
     headers: request.headers,
-    body: request.body ? await request.clone().arrayBuffer() : undefined,
+    body: request.body ?? undefined,
+    ...(request.body ? { duplex: "half" } : {}),
     signal: request.signal,
     credentials: request.credentials,
     cache: request.cache,
     redirect: request.redirect,
+    referrer: request.referrer,
     referrerPolicy: request.referrerPolicy,
     mode: request.mode,
+    integrity: request.integrity,
+    keepalive: request.keepalive,
   };
 }
 
@@ -124,11 +140,12 @@ export default function createClient(clientOptions) {
     const finalURL = createFinalURL(schemaPath, { baseUrl: finalBaseUrl, params, querySerializer, pathSerializer });
     // Request rejects relative URLs on runtimes without a document location. With `relativeFetch`,
     // middleware sees a Request on a placeholder origin and `relativeFetch` gets the relative URL.
-    const useRelativeFetch = typeof relativeFetch === "function" && !ABSOLUTE_URL.test(finalURL);
+    const useRelativeFetch = typeof relativeFetch === "function" && !URL_SCHEME.test(finalURL);
     let request = new Request(
-      useRelativeFetch ? `${RELATIVE_ORIGIN}${finalURL.replace(/^\/*/, "/")}` : finalURL,
+      useRelativeFetch ? `${RELATIVE_ORIGIN}${finalURL.startsWith("/") ? "" : "/"}${finalURL}` : finalURL,
       requestInit,
     );
+    const placeholderHref = useRelativeFetch ? request.url : undefined;
     let response;
     for (const key in init) {
       if (!(key in request)) {
@@ -172,13 +189,11 @@ export default function createClient(clientOptions) {
 
     if (!response) {
       try {
+        const relativeURL = useRelativeFetch ? relativeURLOf(request, placeholderHref, finalURL) : undefined;
         response =
-          useRelativeFetch && request.url.startsWith(RELATIVE_ORIGIN)
-            ? await relativeFetch(
-                request.url.slice(RELATIVE_ORIGIN.length),
-                await requestToInit(request, requestInitExt),
-              )
-            : await fetch(request, requestInitExt);
+          relativeURL === undefined
+            ? await fetch(request, requestInitExt)
+            : await relativeFetch(relativeURL, requestToInit(request, requestInitExt));
       } catch (error) {
         let errorAfterMiddleware = error;
         // execute in reverse-array order (first priority gets last transform)
