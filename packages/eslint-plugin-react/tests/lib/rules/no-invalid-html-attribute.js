@@ -28,6 +28,9 @@ ruleTester.run('no-invalid-html-attribute', rule, {
     '<div contentEditable="" spellCheck="" />',
     '<link rel="preconnect" href="https://cdn.test" crossOrigin="" />',
     '<video preload="" />',
+    '<link blocking="render" />',
+    '<script blocking="" />',
+    '<style blocking=" render " />',
     '<style href="theme" precedence="medium">{css}</style>',
     "import { createElement } from 'react'; createElement('style', { href: 'theme', precedence: 'medium' });",
     "import React from 'react'; React.createElement('div', { [href]: '/docs' });",
@@ -80,6 +83,20 @@ ruleTester.run('no-invalid-html-attribute', rule, {
     "import { createElement } from 'react'; createElement('textarea', { value: message, onChange: handleChange });",
   ],
   invalid: [
+    {
+      code: '<link blocking="RENDER" />',
+      errors: [{ messageId: 'invalidValue', data: { attribute: 'blocking', element: 'link', value: 'RENDER' } }],
+    },
+    {
+      code: '<script blocking="render later" />',
+      errors: [
+        { messageId: 'invalidValue', data: { attribute: 'blocking', element: 'script', value: 'render later' } },
+      ],
+    },
+    {
+      code: '<input type="wee\u212A" />',
+      errors: [{ messageId: 'invalidValue', data: { attribute: 'type', element: 'input', value: 'wee\u212A' } }],
+    },
     {
       code: '<ul value={3} />',
       errors: [{ messageId: 'invalidAttribute', data: { attribute: 'value', element: 'ul' } }],

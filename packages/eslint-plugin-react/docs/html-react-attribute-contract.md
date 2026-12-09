@@ -144,7 +144,8 @@ a dated copy of the
 [WHATWG attribute index](https://html.spec.whatwg.org/multipage/indices.html#attributes-3).
 Refresh the copy when the standard adds attributes. Keyword values match ASCII
 case-insensitively, so the table stores each keyword once, except for the
-case-sensitive `<ol type>`.
+case-sensitive `<ol type>`. `blocking` is a space-separated token set whose
+tokens match exactly.
 
 Third-party HTML validators may still be useful for independent investigation,
 but they are not package dependencies and their metadata must not silently
