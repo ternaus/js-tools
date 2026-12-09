@@ -66,5 +66,6 @@ jobs:
       contents: write
       pull-requests: write
       id-token: write
+      actions: write
     uses: ./.github/workflows/release.yml
     secrets: inherit
