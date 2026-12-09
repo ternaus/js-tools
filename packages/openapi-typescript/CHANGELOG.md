@@ -1,5 +1,11 @@
 # openapi-typescript
 
+## 9.2.0
+
+### Minor Changes
+
+- [#44](https://github.com/ternaus/js-tools/pull/44) [`74b3560`](https://github.com/ternaus/js-tools/commit/74b35603ae651520a185990d6847cbd416ad12eb) Thanks [@ternaus](https://github.com/ternaus)! - Type the `itemSchema` of OpenAPI 3.2 sequential media types such as `text/event-stream` and `application/jsonl` as an array of items, in responses and request bodies. `schema`, when present, still describes the whole content and takes precedence. A 3.0 or 3.1 document that uses `itemSchema` is still rejected by lint.
+
 ## 9.1.0
 
 ### Minor Changes
