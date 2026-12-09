@@ -151,6 +151,186 @@ describe("OpenAPI 3.2", () => {
     await expect(generate(doc)).rejects.toThrowError("Property `itemSchema` is not expected here");
   });
 
+  test("emits an in: querystring parameter as its own location", async () => {
+    const doc = document("3.2.0", {
+      get: {
+        parameters: [
+          {
+            name: "filter",
+            in: "querystring",
+            required: true,
+            content: {
+              "application/x-www-form-urlencoded": {
+                schema: { type: "object", properties: { tag: { type: "string" } } },
+              },
+            },
+          },
+        ],
+        responses: OK,
+      },
+    });
+    const output = await generate(doc);
+    expect(output).toMatch(/querystring: \{\s*tag\?: string;\s*\};/);
+  });
+
+  test("types a querystring in another media type as a string", async () => {
+    const doc = document("3.2.0", {
+      get: {
+        parameters: [
+          { name: "raw", in: "querystring", content: { "application/json": { schema: { type: "object" } } } },
+        ],
+        responses: OK,
+      },
+    });
+    expect(await generate(doc)).toContain("querystring?: string;");
+  });
+
+  test("does not emit a querystring location without such a parameter", async () => {
+    expect(await generate(document("3.2.0", { get: { responses: OK } }))).not.toContain("querystring");
+  });
+
+  test("keeps style: cookie as the parameter schema type", async () => {
+    const doc = document("3.2.0", {
+      get: {
+        parameters: [{ name: "session", in: "cookie", style: "cookie", schema: { type: "string" } }],
+        responses: OK,
+      },
+    });
+    expect(await generate(doc)).toMatch(/cookie\?: \{\s*session\?: string;\s*\};/);
+  });
+
+  test("resolves a $ref to components.mediaTypes", async () => {
+    const doc = {
+      openapi: "3.2.0",
+      info: { title: "t", version: "1" },
+      paths: {
+        "/s": {
+          get: {
+            responses: {
+              200: { description: "OK", content: { "application/json": { $ref: "#/components/mediaTypes/Names" } } },
+            },
+          },
+        },
+      },
+      components: { mediaTypes: { Names: { schema: { type: "array", items: { type: "string" } } } } },
+    } as OpenAPI3;
+    const output = await generate(doc);
+    expect(output).toContain('"application/json": components["mediaTypes"]["Names"];');
+    expect(output).toMatch(/mediaTypes: \{\s*Names: string\[\];/);
+  });
+
+  test("resolves media type references in request bodies, components and path-level querystrings", async () => {
+    const doc = {
+      openapi: "3.2.0",
+      info: { title: "t", version: "1" },
+      paths: {
+        "/r": {
+          parameters: [
+            {
+              name: "qs",
+              in: "querystring",
+              required: true,
+              content: {
+                "Application/X-WWW-Form-Urlencoded; charset=utf-8": {
+                  schema: { type: "object", properties: { a: { type: "string" } } },
+                },
+              },
+            },
+          ],
+          post: {
+            requestBody: { content: { "application/json": { $ref: "#/components/mediaTypes/M" } } },
+            responses: OK,
+          },
+        },
+      },
+      components: { mediaTypes: { M: { schema: { type: "string" } }, N: { $ref: "#/components/mediaTypes/M" } } },
+    } as OpenAPI3;
+    const output = await generate(doc);
+    expect(output).toContain('"application/json": components["mediaTypes"]["M"];');
+    expect(output).toContain('N: components["mediaTypes"]["M"];');
+    expect(output).toMatch(/post: \{\s*parameters: \{[^}]*querystring: \{\s*a\?: string;/s);
+  });
+
+  test("references an inline querystring parameter without a parameter name", async () => {
+    const doc = {
+      openapi: "3.2.0",
+      info: { title: "t", version: "1" },
+      paths: {
+        "/filter": {
+          get: {
+            parameters: [
+              {
+                name: "filter",
+                in: "querystring",
+                content: { "application/x-www-form-urlencoded": { schema: { type: "object" } } },
+              },
+            ],
+            responses: OK,
+          },
+          post: {
+            parameters: [{ $ref: "#/paths/~1filter/get/parameters/0" }],
+            responses: OK,
+          },
+        },
+      },
+    } as OpenAPI3;
+    const output = await generate(doc);
+    expect(output).toContain('paths["/filter"]["get"]["parameters"]["querystring"];');
+    expect(output).not.toContain('["querystring"]["filter"]');
+  });
+
+  test("accepts the other 3.2 fields without changing the types", async () => {
+    const doc = {
+      openapi: "3.2.0",
+      $self: "https://example.com/api.yaml",
+      info: { title: "t", version: "1", summary: "s" },
+      servers: [{ url: "https://x.example", name: "prod" }],
+      tags: [{ name: "a", summary: "A", parent: "b", kind: "nav" }, { name: "b" }],
+      paths: {
+        "/s": {
+          get: {
+            responses: {
+              200: {
+                description: "OK",
+                summary: "ok",
+                content: {
+                  "application/json": {
+                    schema: { type: "string" },
+                    examples: { e: { dataValue: "x", serializedValue: '"x"' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        securitySchemes: {
+          o: {
+            type: "oauth2",
+            oauth2MetadataUrl: "https://x/.well-known",
+            deprecated: true,
+            flows: {
+              deviceAuthorization: { deviceAuthorizationUrl: "https://x/d", tokenUrl: "https://x/t", scopes: {} },
+            },
+          },
+        },
+        schemas: {
+          A: {
+            type: "object",
+            xml: { nodeType: "element", name: "a" },
+            discriminator: { propertyName: "t", defaultMapping: "#/components/schemas/B" },
+            oneOf: [{ $ref: "#/components/schemas/B" }],
+          },
+          B: { type: "object", properties: { t: { type: "string" } } },
+        },
+      },
+    } as OpenAPI3;
+    const output = await generate(doc);
+    expect(output).toContain('"application/json": string;');
+    expect(output).not.toContain("mediaTypes");
+  });
+
   test("leaves 3.1 output without query or additionalOperations", async () => {
     const output = await generate(document("3.1.0", { get: { responses: OK } }));
     expect(output).not.toContain("query: {");

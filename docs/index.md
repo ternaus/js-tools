@@ -22,7 +22,7 @@ Install the packages you need. Each has its own version and release notes.
 `@ternaus/eslint-plugin-react` is a fork of [jsx-eslint/eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react). The four `@ternaus/openapi-*` packages are forks of the packages in [openapi-ts/openapi-typescript](https://github.com/openapi-ts/openapi-typescript). The original authors' Git histories and MIT license notices are preserved.
 
 - [@ternaus/eslint-plugin-react](/eslint-plugin-react/): React 19 rules for ESLint 10 alongside Biome. Includes installation and flat config examples.
-- [@ternaus/openapi-typescript](/introduction): generate TypeScript declarations from OpenAPI 3.0 and 3.1 schemas.
+- [@ternaus/openapi-typescript](/introduction): generate TypeScript declarations from OpenAPI 3.0, 3.1 and 3.2 schemas.
 - [@ternaus/openapi-fetch](/openapi-fetch/): call APIs with typed paths, parameters, request bodies, and responses.
 - [@ternaus/openapi-react-query](/openapi-react-query/): use those types with TanStack Query hooks in React 19.
 - [@ternaus/openapi-typescript-helpers](/openapi-typescript-helpers/): reuse the OpenAPI types shared by the clients.

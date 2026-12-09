@@ -21,6 +21,8 @@ export interface Extensable {
 export interface OpenAPI3 extends Extensable {
   /** REQUIRED. This string MUST be the version number of the OpenAPI Specification that the OpenAPI document uses. The openapi field SHOULD be used by tooling to interpret the OpenAPI document. This is not related to the API info.version string. */
   openapi: string;
+  /** OpenAPI 3.2: the URI of this document, the base for relative references. */
+  $self?: string;
   /** REQUIRED. Provides metadata about the API. The metadata MAY be used by tooling as required. */
   info: InfoObject; // required
   /** The default value for the $schema keyword within Schema Objects contained within this OAS document. This MUST be in the form of a URI. */
@@ -95,10 +97,12 @@ export interface LicenseObject extends Extensable {
 export interface ServerObject extends Extensable {
   /** REQUIRED. A URL to the target host. This URL supports Server Variables and MAY be relative, to indicate that the host location is relative to the location where the OpenAPI document is being served. Variable substitutions will be made when a variable is named in {brackets}. */
   url: string;
+  /** OpenAPI 3.2: an optional unique string to refer to the host designated by the URL. */
+  name?: string;
   /** An optional string describing the host designated by the URL. CommonMark syntax MAY be used for rich text representation. */
-  description: string;
+  description?: string;
   /** A map between a variable name and its value. The value is used for substitution in the server’s URL template. */
-  variables: { [name: string]: ServerVariableObject };
+  variables?: { [name: string]: ServerVariableObject };
 }
 
 /**
@@ -139,6 +143,8 @@ export interface ComponentsObject extends Extensable {
   callbacks?: Record<string, CallbackObject | ReferenceObject>;
   /** An object to hold reusable Path Item Objects. */
   pathItems?: Record<string, PathItemObject | ReferenceObject>;
+  /** OpenAPI 3.2: an object to hold reusable Media Type Objects. */
+  mediaTypes?: Record<string, MediaTypeObject | ReferenceObject>;
 }
 
 /**
@@ -244,8 +250,8 @@ export interface ParameterObject extends Extensable {
    * - For all other cases, the `name` corresponds to the parameter name used by the `in` property.
    */
   name: string;
-  /** REQUIRED. The location of the parameter. Possible values are "query", "header", "path" or "cookie".*/
-  in: "query" | "header" | "path" | "cookie";
+  /** REQUIRED. The location of the parameter. Possible values are "query", "querystring" (OpenAPI 3.2), "header", "path" or "cookie".*/
+  in: "query" | "querystring" | "header" | "path" | "cookie";
   /** A brief description of the parameter. This could contain examples of use. CommonMark syntax MAY be used for rich text representation. */
   description?: string;
   /** Determines whether this parameter is mandatory. If the parameter location is "path", this property is REQUIRED and its value MUST be true. Otherwise, the property MAY be included and its default value is false. */
@@ -334,10 +340,12 @@ export type ResponsesObject = {
 export interface ResponseObject extends Extensable {
   /** REQUIRED. A description of the response. CommonMark syntax MAY be used for rich text representation. */
   description: string;
+  /** OpenAPI 3.2: a short summary of the meaning of the response. */
+  summary?: string;
   /** Maps a header name to its definition. [RFC7230] states header names are case insensitive. If a response header is defined with the name "Content-Type", it SHALL be ignored. */
   headers?: { [name: string]: HeaderObject | ReferenceObject };
   /** A map containing descriptions of potential response payloads. The key is a media type or media type range and the value describes it. For responses that match multiple keys, only the most specific key is applicable. e.g. text/plain overrides text */
-  content?: { [contentType: string]: MediaTypeObject };
+  content?: { [contentType: string]: MediaTypeObject | ReferenceObject };
   /** A map of operations links that can be followed from the response. The key of the map is a short name for the link, following the naming constraints of the names for Component Objects. */
   links?: { [name: string]: LinkObject | ReferenceObject };
 }
@@ -354,6 +362,10 @@ export type CallbackObject = Record<string, PathItemObject>;
 export interface ExampleObject extends Extensable {
   /** Short description for the example. */
   summary?: string;
+  /** OpenAPI 3.2: an example of the data structure that MUST be valid against the schema. */
+  dataValue?: unknown;
+  /** OpenAPI 3.2: an example of the serialized form of the value. */
+  serializedValue?: string;
   /** Long description for the example. CommonMark syntax MAY be used for rich text representation. */
   description?: string;
   /** Embedded literal example. The value field and externalValue field are mutually exclusive. To represent examples of media types that cannot naturally represented in JSON or YAML, use a string value to contain the example, escaping where necessary. */
@@ -398,6 +410,12 @@ export type HeaderObject = Omit<ParameterObject, "name" | "in">;
 export interface TagObject extends Extensable {
   /** REQUIRED. The name of the tag. */
   name: string;
+  /** OpenAPI 3.2: a short summary of the tag. */
+  summary?: string;
+  /** OpenAPI 3.2: the name of a parent tag, forming a hierarchy. */
+  parent?: string;
+  /** OpenAPI 3.2: a machine-readable category of the tag, such as `nav`, `badge` or `audience`. */
+  kind?: string;
   /** A description for the tag. CommonMark syntax MAY be used for rich text representation. */
   description?: string;
   /** Additional external documentation for this tag. */
@@ -529,6 +547,8 @@ export interface DiscriminatorObject {
   propertyName: string;
   /** An object to hold mappings between payload values and schema names or references. */
   mapping?: Record<string, string>;
+  /** OpenAPI 3.2: the schema name or reference used when the discriminator property is missing or has no mapping. */
+  defaultMapping?: string;
   /** If this exists, then a discriminator type should be added to objects matching this path */
   oneOf?: string[];
 }
@@ -538,6 +558,8 @@ export interface DiscriminatorObject {
  * A metadata object that allows for more fine-tuned XML model definitions. When using arrays, XML element names are not inferred (for singular/plural forms) and the `name` property SHOULD be used to add that information. See examples for expected behavior.
  */
 export interface XMLObject extends Extensable {
+  /** OpenAPI 3.2: the kind of XML node: `element`, `attribute`, `text`, `cdata` or `none`. */
+  nodeType?: "element" | "attribute" | "text" | "cdata" | "none";
   /** Replaces the name of the element/attribute used for the described schema property. When defined within `items`, it will affect the name of the individual XML elements within the list. When defined alongside `type` being `array` (outside the `items`), it will affect the wrapping element and only if `wrapped` is `true`. If `wrapped` is `false`, it will be ignored. */
   name?: string;
   /** The URI of the namespace definition. This MUST be in the form of an absolute URI. */
@@ -557,6 +579,8 @@ export interface XMLObject extends Extensable {
 export type SecuritySchemeObject = {
   /** A description for security scheme. CommonMark syntax MAY be used for rich text representation. */
   description?: string;
+  /** OpenAPI 3.2: declares the security scheme deprecated. */
+  deprecated?: boolean;
   [key: `x-${string}`]: any;
 } & (
   | {
@@ -584,6 +608,8 @@ export type SecuritySchemeObject = {
       type: "oauth2";
       /** REQUIRED. An object containing configuration information for the flow types supported. */
       flows: OAuthFlowsObject;
+      /** OpenAPI 3.2: URL of the OAuth 2.0 authorization server metadata (RFC 8414). */
+      oauth2MetadataUrl?: string;
     }
   | {
       /** REQUIRED. Tye type of the security scheme. */
@@ -606,6 +632,13 @@ export interface OAuthFlowsObject extends Extensable {
   clientCredentials?: OAuthFlowObject;
   /** Configuration for the OAuth Authorization Code flow. Previously called `accessCode` in OpenAPI 2.0. */
   authorizationCode?: OAuthFlowObject;
+  /** OpenAPI 3.2: configuration for the OAuth 2.0 device authorization flow (RFC 8628). */
+  deviceAuthorization?: {
+    deviceAuthorizationUrl: string;
+    tokenUrl: string;
+    refreshUrl?: string;
+    scopes: { [name: string]: string };
+  };
 }
 
 /**

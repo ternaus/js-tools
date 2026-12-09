@@ -210,7 +210,10 @@ export function oapiRef(path: string, resolved?: OapiRefResolved, options: OapiR
     }
 
     if (parametersObject && index === original.length - 1) {
-      return addIndexedAccess(acc, resolved.in, resolved.name);
+      // OpenAPI 3.2: the querystring location holds the one value, not a map keyed by parameter name
+      return resolved.in === "querystring"
+        ? addIndexedAccess(acc, resolved.in)
+        : addIndexedAccess(acc, resolved.in, resolved.name);
     }
 
     // If this segment is in the extractProperties list,

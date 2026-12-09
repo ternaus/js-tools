@@ -73,3 +73,46 @@ describe("path-based client", () => {
     client["/cache/{key}"].ADDITIONALOPERATIONS;
   });
 });
+
+describe("in: querystring", () => {
+  test("serializes an object with the query serializer", async () => {
+    let url = "";
+    const client = createObservedClient<paths>({}, async (req) => {
+      url = req.url;
+      return Response.json([]);
+    });
+    await client.GET("/filter", { params: { querystring: { tag: "a b", page: 2 } } });
+    expect(new URL(url).search).toBe("?tag=a%20b&page=2");
+  });
+
+  test("ignores a custom querySerializer for the querystring object", async () => {
+    let url = "";
+    const client = createObservedClient<paths>({ querySerializer: () => "custom=1" }, async (req) => {
+      url = req.url;
+      return Response.json([]);
+    });
+    await client.GET("/filter", { params: { querystring: { tag: "a" } } });
+    // the custom serializer owns `query` only and is not called for a querystring-only request
+    expect(new URL(url).search).toBe("?tag=a");
+  });
+
+  test("sends a string as the whole query string", async () => {
+    let url = "";
+    const client = createObservedClient<paths>({}, async (req) => {
+      url = req.url;
+      return Response.json([]);
+    });
+    await client.GET("/raw", { params: { querystring: "%7B%22tag%22%3A%22a%22%7D" } });
+    expect(new URL(url).search).toBe("?%7B%22tag%22%3A%22a%22%7D");
+  });
+
+  test("is typed from the content media type", async () => {
+    const client = createObservedClient<paths>({});
+    // @ts-expect-error the querystring is required
+    await client.GET("/filter", {});
+    // @ts-expect-error tag is required
+    await client.GET("/filter", { params: { querystring: { page: 1 } } });
+    // @ts-expect-error a non form-urlencoded media type is a pre-serialized string
+    await client.GET("/raw", { params: { querystring: { tag: "a" } } });
+  });
+});

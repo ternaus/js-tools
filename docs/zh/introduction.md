@@ -2,13 +2,13 @@
 
 # 从 OpenAPI 生成 TypeScript 类型
 
-openapi-typescript 使用 Node.js 快速将 [OpenAPI 3.0 & 3.1](https://spec.openapis.org/oas/latest.html) 模式转换为 TypeScript。无需 Java/node-gyp/运行 OpenAPI 服务器。
+openapi-typescript 使用 Node.js 快速将 [OpenAPI 3.0, 3.1 & 3.2](https://spec.openapis.org/oas/latest.html) 模式转换为 TypeScript。无需 Java/node-gyp/运行 OpenAPI 服务器。
 
 该代码受到 [MIT 许可](https://github.com/ternaus/js-tools/blob/main/packages/openapi-typescript/LICENSE) 保护，可免费使用。
 
 ## 特性
 
-- ✅ 支持 OpenAPI 3.0 和 3.1（包括高级功能，如[辨别器](https://spec.openapis.org/oas/v3.1.0#discriminator-object)）
+- ✅ 支持 OpenAPI 3.0、3.1 和 3.2（包括高级功能，如[辨别器](https://spec.openapis.org/oas/v3.1.0#discriminator-object)）
 - ✅ 生成**无运行时的类型**，性能优于老式代码生成
 - ✅ 从本地或远程加载 YAML 或 JSON 模式
 - ✅ 在毫秒内生成即使是庞大模式的类型

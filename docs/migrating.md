@@ -46,7 +46,7 @@ If `eslint-config-next` pulls in `eslint-plugin-react`, alias it to the fork as 
 Compared with upstream 7.x, version 8.0.0 changed:
 
 - ESM only; the separate CommonJS bundles are gone, and removed internal runtime exports are no longer importable.
-- Versions outside OpenAPI 3.0 and 3.1 and nonstandard document-level `$defs` are rejected explicitly.
+- Versions outside OpenAPI 3.0, 3.1 and 3.2 and nonstandard document-level `$defs` are rejected explicitly.
 - Escaped JSON pointers, enum names and comments, enum deduplication, required-only `allOf`, sibling `anyOf` constraints, array bounds and `prefixItems` tails are generated correctly.
 - Flags can be set in `redocly.yaml`, and the generator owns the TypeScript 6 AST dependency and exposes `ts` for custom transforms.
 

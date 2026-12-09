@@ -4,7 +4,7 @@
 
 Fork of [openapi-typescript in openapi-ts/openapi-typescript](https://github.com/openapi-ts/openapi-typescript/tree/main/packages/openapi-typescript), maintained by [Vladimir Iglovikov](https://github.com/ternaus). Original authorship and MIT license notices are preserved.
 
-openapi-typescript turns [OpenAPI 3.0 & 3.1](https://spec.openapis.org/oas/latest.html) schemas into TypeScript quickly using Node.js. No Java/node-gyp/running OpenAPI servers necessary.
+openapi-typescript turns [OpenAPI 3.0, 3.1 & 3.2](https://spec.openapis.org/oas/latest.html) schemas into TypeScript quickly using Node.js. No Java/node-gyp/running OpenAPI servers necessary.
 
 The code is [MIT-licensed](https://github.com/ternaus/js-tools/blob/main/packages/openapi-typescript/LICENSE) and free for use.
 
@@ -15,8 +15,8 @@ The code is [MIT-licensed](https://github.com/ternaus/js-tools/blob/main/package
 
 ## Features
 
-- ✅ Supports OpenAPI 3.0 and 3.1 (including advanced features like [discriminators](https://spec.openapis.org/oas/v3.1.0#discriminator-object))
-- ✅ Accepts OpenAPI 3.2 documents: the `QUERY` method, `additionalOperations` and streaming `itemSchema` are generated. `in: querystring` and the other 3.2 additions are not typed yet ([progress](https://github.com/ternaus/js-tools/issues/34))
+- ✅ Supports OpenAPI 3.0, 3.1 and 3.2 (including advanced features like [discriminators](https://spec.openapis.org/oas/v3.1.0#discriminator-object))
+- ✅ Supports OpenAPI 3.2: the `QUERY` method, `additionalOperations`, streaming `itemSchema`, `in: querystring`, `style: cookie` and `components.mediaTypes`. Other 3.2 additions (tag hierarchy, `dataValue`, device authorization and similar) are accepted and do not change the generated types
 - ✅ Generate **runtime-free types** that outperform old school codegen
 - ✅ Load schemas from YAML or JSON, locally or remotely
 - ✅ Generate types for even huge schemas within milliseconds

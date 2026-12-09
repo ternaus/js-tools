@@ -43,7 +43,12 @@ export function transformParametersArray(
   }
 
   const paramType: ts.TypeElement[] = [];
-  for (const paramIn of ["query", "header", "path", "cookie"] as ParameterObject["in"][]) {
+  const locations: ParameterObject["in"][] = ["query", "header", "path", "cookie"];
+  // OpenAPI 3.2: emitted only when used, so 3.0 and 3.1 output stays unchanged
+  if (operationParameters.some(({ resolved }) => resolved?.in === "querystring")) {
+    locations.push("querystring");
+  }
+  for (const paramIn of locations) {
     const paramLocType: ts.TypeElement[] = [];
     for (const { original, resolved } of operationParameters) {
       if (resolved?.in !== paramIn) {
@@ -68,6 +73,19 @@ export function transformParametersArray(
       );
       addJSDocComment(resolved, property);
       paramLocType.push(property);
+    }
+    if (paramIn === "querystring") {
+      // The parameter name only labels the value: the whole query string is one value, not a map of names
+      const [querystring] = paramLocType;
+      paramType.push(
+        ts.factory.createPropertySignature(
+          tsModifiers({ readonly: options.ctx.immutable }),
+          tsPropertyIndex(paramIn),
+          querystring.questionToken,
+          (querystring as ts.PropertySignature).type,
+        ),
+      );
+      continue;
     }
     const allOptional = paramLocType.every((node) => !!node.questionToken);
     paramType.push(

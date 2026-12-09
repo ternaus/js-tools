@@ -647,9 +647,17 @@ export function createFinalURL(pathname, options) {
   if (options.params?.path) {
     finalURL = options.pathSerializer(finalURL, options.params.path);
   }
-  let search = options.querySerializer(options.params.query ?? {});
+  // `in: querystring` excludes `in: query`: do not hand the custom serializer an empty object for it
+  const onlyQuerystring = options.params.query === undefined && options.params.querystring !== undefined;
+  let search = onlyQuerystring ? "" : options.querySerializer(options.params.query ?? {});
   if (search.startsWith("?")) {
     search = search.slice(1);
+  }
+  const querystring = options.params.querystring;
+  if (querystring !== undefined) {
+    // OpenAPI 3.2 `in: querystring`: a string is the serialized query string, an object is form-urlencoded with the default serializer (the custom querySerializer is typed for `query`)
+    const whole = typeof querystring === "string" ? querystring : createQuerySerializer()(querystring);
+    search = [search, whole.startsWith("?") ? whole.slice(1) : whole].filter(Boolean).join("&");
   }
   if (search) {
     finalURL += `?${search}`;
