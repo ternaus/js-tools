@@ -8,14 +8,15 @@
 createClient<paths>(options);
 ```
 
-| Name              | Type            | Description                                                                                                                             |
-| :---------------- | :-------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| `baseUrl`         | `string`        | Prefix all fetch URLs with this option (e.g. `"https://myapi.dev/v1/"`)                                                                 |
-| `fetch`           | `fetch`         | Fetch instance used for requests (default: `globalThis.fetch`)                                                                          |
-| `querySerializer` | QuerySerializer | (optional) Provide a [querySerializer](#queryserializer)                                                                                |
-| `bodySerializer`  | BodySerializer  | (optional) Provide a [bodySerializer](#bodyserializer)                                                                                  |
-| `pathSerializer`  | PathSerializer  | (optional) Provide a [pathSerializer](#pathserializer)                                                                                  |
-| (Fetch options)   |                 | Any valid fetch option (`headers`, `mode`, `cache`, `signal` …) ([docs](https://developer.mozilla.org/en-US/docs/Web/API/fetch#options) |
+| Name              | Type                                                    | Description                                                                                                                                                                   |
+| :---------------- | :------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `baseUrl`         | `string`                                                | Prefix all fetch URLs with this option (e.g. `"https://myapi.dev/v1/"`)                                                                                                       |
+| `fetch`           | `fetch`                                                 | Fetch instance used for requests (default: `globalThis.fetch`)                                                                                                                |
+| `relativeFetch`   | `(url: string, init: RequestInit) => Promise<Response>` | Fetch used instead of `fetch` when the final URL is relative (e.g. `baseUrl: "/api"` with SvelteKit's `fetch`). Middleware still receives a `Request` on a placeholder origin |
+| `querySerializer` | QuerySerializer                                         | (optional) Provide a [querySerializer](#queryserializer)                                                                                                                      |
+| `bodySerializer`  | BodySerializer                                          | (optional) Provide a [bodySerializer](#bodyserializer)                                                                                                                        |
+| `pathSerializer`  | PathSerializer                                          | (optional) Provide a [pathSerializer](#pathserializer)                                                                                                                        |
+| (Fetch options)   |                                                         | Any valid fetch option (`headers`, `mode`, `cache`, `signal` …) ([docs](https://developer.mozilla.org/en-US/docs/Web/API/fetch#options)                                       |
 
 The returned client exposes a readonly `baseUrl` with its trailing slash removed. A per-request `baseUrl` override applies only to that request.
 
