@@ -53,6 +53,10 @@ await client.request("PURGE", "/cache/{key}", { params: { path: { key: "abc" } }
 
 `client.request()` uppercases the method, so declare additional operations in upper case.
 
+## Streaming media types (OpenAPI 3.2)
+
+A media type with `itemSchema` (`text/event-stream`, `application/jsonl`, …) is typed as an array of its items, as the 3.2 specification maps sequential media types. `schema`, when present, still describes the whole content and wins. The client does not split or join sequences: it sends a request body with the default `JSON.stringify` serializer, so for an `application/jsonl` request set a `bodySerializer` that writes one JSON value per line. Request a streaming response with `parseAs: "stream"` and decode the items yourself. The array type is what `SuccessResponse` helpers and your own item decoder should agree on.
+
 ## wrapAsPathBasedClient
 
 **wrapAsPathBasedClient** wraps the result of `createClient()` to return a [Proxy](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy)-based client that allows path-indexed calls:

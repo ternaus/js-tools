@@ -90,6 +90,67 @@ describe("OpenAPI 3.2", () => {
     ).rejects.toThrowError("Property `additionalOperations` is not expected here");
   });
 
+  test("types itemSchema of a streaming response as an array of items", async () => {
+    const doc = {
+      openapi: "3.2.0",
+      info: { title: "t", version: "1" },
+      paths: {
+        "/events": {
+          get: {
+            responses: {
+              200: {
+                description: "OK",
+                content: {
+                  "text/event-stream": { itemSchema: { $ref: "#/components/schemas/Event" } },
+                  "application/jsonl": {
+                    itemSchema: { type: "object", properties: { id: { type: "number" } }, required: ["id"] },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: { schemas: { Event: { type: "object", properties: { data: { type: "string" } } } } },
+    } as OpenAPI3;
+    const output = await generate(doc);
+    expect(output).toContain('"text/event-stream": components["schemas"]["Event"][];');
+    expect(output).toMatch(/"application\/jsonl": \{\s*id: number;\s*\}\[\];/);
+  });
+
+  test("types itemSchema of a streaming request body as an array of items", async () => {
+    const doc = {
+      openapi: "3.2.0",
+      info: { title: "t", version: "1" },
+      paths: {
+        "/upload": {
+          post: {
+            requestBody: { content: { "application/jsonl": { itemSchema: { type: "string" } } } },
+            responses: { 204: { description: "No content" } },
+          },
+        },
+      },
+    } as OpenAPI3;
+    expect(await generate(doc)).toContain('"application/jsonl": string[];');
+  });
+
+  test("rejects itemSchema in a 3.1 document", async () => {
+    const doc = {
+      openapi: "3.1.0",
+      info: { title: "t", version: "1" },
+      paths: {
+        "/events": {
+          get: {
+            responses: {
+              200: { description: "OK", content: { "application/jsonl": { itemSchema: { type: "string" } } } },
+            },
+          },
+        },
+      },
+    } as OpenAPI3;
+    await expect(generate(doc)).rejects.toThrowError("Property `itemSchema` is not expected here");
+  });
+
   test("leaves 3.1 output without query or additionalOperations", async () => {
     const output = await generate(document("3.1.0", { get: { responses: OK } }));
     expect(output).not.toContain("query: {");
