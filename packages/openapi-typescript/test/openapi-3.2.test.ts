@@ -251,6 +251,34 @@ describe("OpenAPI 3.2", () => {
     expect(output).toMatch(/post: \{\s*parameters: \{[^}]*querystring: \{\s*a\?: string;/s);
   });
 
+  test("references an inline querystring parameter without a parameter name", async () => {
+    const doc = {
+      openapi: "3.2.0",
+      info: { title: "t", version: "1" },
+      paths: {
+        "/filter": {
+          get: {
+            parameters: [
+              {
+                name: "filter",
+                in: "querystring",
+                content: { "application/x-www-form-urlencoded": { schema: { type: "object" } } },
+              },
+            ],
+            responses: OK,
+          },
+          post: {
+            parameters: [{ $ref: "#/paths/~1filter/get/parameters/0" }],
+            responses: OK,
+          },
+        },
+      },
+    } as OpenAPI3;
+    const output = await generate(doc);
+    expect(output).toContain('paths["/filter"]["get"]["parameters"]["querystring"];');
+    expect(output).not.toContain('["querystring"]["filter"]');
+  });
+
   test("accepts the other 3.2 fields without changing the types", async () => {
     const doc = {
       openapi: "3.2.0",
