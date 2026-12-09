@@ -18,3 +18,9 @@ allowBuilds:
 # Remove once it ships https://github.com/changesets/format/pull/57 (issue 56).
 patchedDependencies:
   "@changesets/format@0.1.3": patches/@changesets__format@0.1.3.patch
+
+# Patched majors for the advisories in issue 25. mocha and test-exclude still declare the old ranges.
+# Remove once they ship https://github.com/mochajs/mocha/pull/6500 and https://github.com/istanbuljs/test-exclude/pull/79.
+overrides:
+  "glob@^13": ^14.0.6
+  "minimatch@^10": ^11.0.8
