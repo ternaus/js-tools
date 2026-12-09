@@ -1,5 +1,11 @@
 # openapi-typescript
 
+## 9.0.1
+
+### Patch Changes
+
+- [#33](https://github.com/ternaus/js-tools/pull/33) [`c995753`](https://github.com/ternaus/js-tools/commit/c99575399614bb957679e4ffe7a438938106113c) Thanks [@ternaus](https://github.com/ternaus)! - Drop an `allOf` member declared as `{type: object, properties: {}}` like a bare `{type: object}`, so it no longer emits a `Record<string, never>` intersection that turns every property of the other members into `never`.
+
 ## 9.0.0
 
 ### Major Changes

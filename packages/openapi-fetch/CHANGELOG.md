@@ -1,5 +1,11 @@
 # openapi-fetch
 
+## 1.1.0
+
+### Minor Changes
+
+- [#35](https://github.com/ternaus/js-tools/pull/35) [`0ecdba2`](https://github.com/ternaus/js-tools/commit/0ecdba2400bf2b2e3f9007304c6ac40de723ab8a) Thanks [@ternaus](https://github.com/ternaus)! - Add a `relativeFetch` option for relative `baseUrl` values such as `/api`. When the final URL is relative, the client builds the `Request` for middleware on a placeholder origin and calls `relativeFetch(url, init)` with the unresolved URL and the request's method, headers and body. The existing `fetch` contract is unchanged, and clients without `relativeFetch` behave as before.
+
 ## 1.0.2
 
 ### Patch Changes
