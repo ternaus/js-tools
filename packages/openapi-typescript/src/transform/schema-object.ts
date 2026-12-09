@@ -828,9 +828,13 @@ function wrapWithReadWriteMarker(
 const ANNOTATION_KEYS = new Set([
   "description",
   "title",
+  "default",
   "example",
   "examples",
   "deprecated",
+  "readOnly",
+  "writeOnly",
+  "xml",
   "$comment",
   "externalDocs",
 ]);

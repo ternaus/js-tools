@@ -530,7 +530,10 @@ describe("composition", () => {
       "allOf > drops an annotated empty-properties object member",
       {
         given: {
-          allOf: [{ type: "object", properties: {}, description: "Base" }, { $ref: "#/components/schemas/parent" }],
+          allOf: [
+            { type: "object", properties: {}, description: "Base", default: {}, readOnly: true, xml: { name: "base" } },
+            { $ref: "#/components/schemas/parent" },
+          ],
         },
         want: `components["schemas"]["parent"]`,
         options: {
