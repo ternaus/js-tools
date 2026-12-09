@@ -513,6 +513,44 @@ describe("composition", () => {
       },
     ],
     [
+      "allOf > keeps a lone empty-properties object member",
+      {
+        given: { allOf: [{ type: "object", properties: {} }] },
+        want: `Record<string, never>`,
+      },
+    ],
+    [
+      "allOf > keeps an empty-properties object member next to a non-object",
+      {
+        given: { allOf: [{ type: "object", properties: {} }, { type: "string" }] },
+        want: `Record<string, never> & string`,
+      },
+    ],
+    [
+      "allOf > drops an annotated empty-properties object member",
+      {
+        given: {
+          allOf: [
+            { type: "object", properties: {}, description: "Base", default: {}, readOnly: true, xml: { name: "base" } },
+            { $ref: "#/components/schemas/parent" },
+          ],
+        },
+        want: `components["schemas"]["parent"]`,
+        options: {
+          ...DEFAULT_OPTIONS,
+          ctx: {
+            ...DEFAULT_OPTIONS.ctx,
+            resolve($ref) {
+              if ($ref === "#/components/schemas/parent") {
+                return { type: "object", properties: { a: { type: "string" } } } as any;
+              }
+              return undefined as any;
+            },
+          },
+        },
+      },
+    ],
+    [
       "allOf > sibling required",
       {
         given: {

@@ -230,13 +230,16 @@ export function transformSchemaObjectWithComposition(
     return output;
   }
 
-  /** `{type: "object"}`, optionally with an empty `properties`, adds no constraint to an allOf. */
+  /** `{type: "object"}`, optionally with an empty `properties` and annotations, adds no constraint to an allOf. */
   function isUnconstrainedObject(item: SchemaObject | ReferenceObject): boolean {
     if ("$ref" in item || item.type !== "object") {
       return false;
     }
     const { type: _type, properties, ...rest } = item;
-    return Object.keys(rest).length === 0 && (!properties || Object.keys(properties).length === 0);
+    return (
+      Object.keys(rest).every((key) => ANNOTATION_KEYS.has(key)) &&
+      (!properties || Object.keys(properties).length === 0)
+    );
   }
 
   /** Collect allOf with Omit<> for discriminators */
@@ -244,7 +247,7 @@ export function transformSchemaObjectWithComposition(
     const output: ts.TypeNode[] = [];
     const hasObjectConstraint = items.some((item) => {
       const schema = "$ref" in item ? options.ctx.resolve<SchemaObject>(item.$ref) : item;
-      return schema?.type === "object" && !schema.nullable && ("$ref" in item || Object.keys(item).length > 1);
+      return schema?.type === "object" && !schema.nullable && !isUnconstrainedObject(item);
     });
     for (const item of items) {
       if (hasObjectConstraint && isUnconstrainedObject(item)) {
@@ -822,6 +825,19 @@ function wrapWithReadWriteMarker(
   return type;
 }
 
+const ANNOTATION_KEYS = new Set([
+  "description",
+  "title",
+  "default",
+  "example",
+  "examples",
+  "deprecated",
+  "readOnly",
+  "writeOnly",
+  "xml",
+  "$comment",
+  "externalDocs",
+]);
 const TEXT_MEDIA_TYPE_RE = /^text\/|[/+](json|xml)\s*(;|$)/i;
 
 /**
