@@ -15,6 +15,10 @@ export default function transformParameterObject(
     return transformSchemaObject(parameterObject.schema, options);
   }
   if (parameterObject.content) {
+    // OpenAPI 3.2 querystring: the whole query string. Only form-urlencoded content is serialized by the client from an object; any other media type is a string the caller has serialized.
+    if (parameterObject.in === "querystring" && !("application/x-www-form-urlencoded" in parameterObject.content)) {
+      return STRING;
+    }
     const first = Object.values(parameterObject.content)[0];
     const media = first && "$ref" in first ? options.ctx.resolve<MediaTypeObject>(first.$ref) : first;
     return media?.schema ? transformSchemaObject(media.schema, options) : UNKNOWN;

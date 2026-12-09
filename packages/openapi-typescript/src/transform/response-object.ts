@@ -13,6 +13,7 @@ import { createRef, getEntries } from "../lib/utils.js";
 import type { ResponseObject, TransformNodeOptions } from "../types.js";
 import transformHeaderObject from "./header-object.js";
 import transformMediaTypeObject from "./media-type-object.js";
+import transformSchemaObject from "./schema-object.js";
 
 /**
  * Transform ResponseObject nodes (4.8.17)
@@ -77,10 +78,15 @@ export default function transformResponseObject(
         tsModifiers({ readonly: options.ctx.immutable }),
         tsPropertyIndex(contentType),
         undefined,
-        transformMediaTypeObject(mediaTypeObject, {
-          ...options,
-          path: createRef([options.path, "content", contentType]),
-        }),
+        "$ref" in mediaTypeObject
+          ? transformSchemaObject(mediaTypeObject, {
+              ...options,
+              path: createRef([options.path, "content", contentType]),
+            })
+          : transformMediaTypeObject(mediaTypeObject, {
+              ...options,
+              path: createRef([options.path, "content", contentType]),
+            }),
       );
       addJSDocComment(mediaTypeObject, property);
       contentObject.push(property);

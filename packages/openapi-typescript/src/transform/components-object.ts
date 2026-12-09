@@ -5,6 +5,7 @@ import { addJSDocComment, NEVER, QUESTION_TOKEN, tsModifiers, tsPropertyIndex } 
 import { createRef, debug, getEntries } from "../lib/utils.js";
 import type { ComponentsObject, GlobalContext, SchemaObject, TransformNodeOptions } from "../types.js";
 import transformHeaderObject from "./header-object.js";
+import transformMediaTypeObject from "./media-type-object.js";
 import transformParameterObject from "./parameter-object.js";
 import transformPathItemObject from "./path-item-object.js";
 import transformRequestBodyObject from "./request-body-object.js";
@@ -34,6 +35,7 @@ const transformers: Record<ComponentTransforms, (node: any, options: TransformNo
   requestBodies: transformRequestBodyObject,
   headers: transformHeaderObject,
   pathItems: transformPathItemObject,
+  mediaTypes: transformMediaTypeObject,
 };
 
 /**
@@ -44,6 +46,10 @@ export default function transformComponentsObject(componentsObject: ComponentsOb
   const type: ts.TypeElement[] = [];
   const rootTypeAliases: { [key: string]: ts.TypeAliasDeclaration } = {};
   for (const key of Object.keys(transformers) as ComponentTransforms[]) {
+    // OpenAPI 3.2: emitted only when used, so 3.0 and 3.1 output stays unchanged
+    if (key === "mediaTypes" && !componentsObject.mediaTypes) {
+      continue;
+    }
     const componentT = performance.now();
 
     const items: ts.TypeElement[] = [];
@@ -131,7 +137,15 @@ export default function transformComponentsObject(componentsObject: ComponentsOb
 }
 
 export function singularizeComponentKey(
-  key: `x-${string}` | "schemas" | "responses" | "parameters" | "requestBodies" | "headers" | "pathItems",
+  key:
+    | `x-${string}`
+    | "schemas"
+    | "responses"
+    | "parameters"
+    | "requestBodies"
+    | "headers"
+    | "pathItems"
+    | "mediaTypes",
 ): string {
   switch (key) {
     case "requestBodies":
