@@ -13,3 +13,8 @@ allowBuilds:
   esbuild: false
   msw: false
   sharp: false
+
+# Release fix: @changesets/format runs `pnpm exec @biomejs/biome`, which pnpm 12 cannot resolve.
+# Remove once it ships https://github.com/changesets/format/pull/57 (issue 56).
+patchedDependencies:
+  "@changesets/format@0.1.3": patches/@changesets__format@0.1.3.patch
