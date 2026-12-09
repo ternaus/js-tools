@@ -1,7 +1,7 @@
 {
   "name": "@ternaus/openapi-fetch",
   "description": "Type-safe Fetch API client for generated OpenAPI declarations.",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "author": {
     "name": "Drew Powers",
     "email": "drew@pow.rs"
