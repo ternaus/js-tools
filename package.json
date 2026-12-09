@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.28.0",
   "scripts": {
     "build": "turbo run build --filter=@ternaus/*",
     "lint": "pnpm run lint:biome && pnpm run lint:eslint && pnpm run check:contracts && pnpm run typecheck",
@@ -40,7 +40,7 @@
     "jsdom": "31.0.1",
     "publint": "0.3.25",
     "size-limit": "14.3.0",
-    "turbo": "2.11.13",
+    "turbo": "2.11.14",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "5.1.2"
