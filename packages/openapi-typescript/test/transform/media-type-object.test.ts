@@ -41,6 +41,8 @@ describe("transformMediaTypeObject", () => {
         want: "string",
       },
     ],
+    ["itemSchema false is an array of never", { given: { itemSchema: false }, want: "never[]" }],
+    ["schema false wins over itemSchema", { given: { schema: false, itemSchema: { type: "string" } }, want: "never" }],
     [
       "itemSchema is readonly with immutable",
       {
