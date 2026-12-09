@@ -16,6 +16,7 @@ The code is [MIT-licensed](https://github.com/ternaus/js-tools/blob/main/package
 ## Features
 
 - ✅ Supports OpenAPI 3.0 and 3.1 (including advanced features like [discriminators](https://spec.openapis.org/oas/v3.1.0#discriminator-object))
+- ✅ Accepts OpenAPI 3.2 documents: the `QUERY` method and `additionalOperations` are generated. Streaming `itemSchema`, `in: querystring` and the other 3.2 additions are not typed yet ([progress](https://github.com/ternaus/js-tools/issues/34))
 - ✅ Generate **runtime-free types** that outperform old school codegen
 - ✅ Load schemas from YAML or JSON, locally or remotely
 - ✅ Generate types for even huge schemas within milliseconds

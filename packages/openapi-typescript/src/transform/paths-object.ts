@@ -101,13 +101,19 @@ function extractPathParams(pathItemObject: PathItemObject, ctx: GlobalContext) {
       params[resolved.name] = resolved;
     }
   }
-  for (const method of ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as Method[]) {
-    if (!(method in pathItemObject)) {
+  const operations = [
+    ...(["get", "put", "post", "delete", "options", "head", "patch", "trace", "query"] as Method[]).map(
+      (method) => pathItemObject[method],
+    ),
+    ...Object.values(pathItemObject.additionalOperations ?? {}),
+  ];
+  for (const operation of operations) {
+    if (!operation) {
       continue;
     }
-    const resolvedMethod = (pathItemObject[method] as ReferenceObject).$ref
-      ? ctx.resolve<OperationObject>((pathItemObject[method] as ReferenceObject).$ref)
-      : (pathItemObject[method] as OperationObject);
+    const resolvedMethod = (operation as ReferenceObject).$ref
+      ? ctx.resolve<OperationObject>((operation as ReferenceObject).$ref)
+      : (operation as OperationObject);
     if (resolvedMethod?.parameters) {
       for (const p of resolvedMethod.parameters) {
         const resolvedParam = "$ref" in p && p.$ref ? ctx.resolve<ParameterObject>(p.$ref) : (p as ParameterObject);

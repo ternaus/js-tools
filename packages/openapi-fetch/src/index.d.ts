@@ -1,10 +1,12 @@
 import type {
+  AdditionalMethod,
   ErrorResponse,
   FilterKeys,
   HttpMethod,
   IsOperationRequestBodyOptional,
   MediaType,
   OperationRequestBodyContent,
+  PathsWithAdditionalMethod,
   PathsWithMethod,
   Readable,
   RequiredKeysOf,
@@ -247,15 +249,29 @@ export type ClientRequestMethod<Paths extends Record<string, any>, Media extends
   ...init: InitParam<Init, MaybeOptionalInit<Paths[Path], Method>>
 ) => Promise<FetchResponse<Paths[Path][Method], Init, Media>>;
 
+/** Call an operation listed under `additionalOperations`, keyed by the method as written in the document. */
+export type ClientAdditionalRequestMethod<Paths extends Record<string, any>, Media extends MediaType> = <
+  Method extends string,
+  Path extends PathsWithAdditionalMethod<Paths, Method>,
+  Init extends MaybeOptionalInit<Paths[Path]["additionalOperations"], Method>,
+>(
+  method: string extends Method ? never : Method,
+  url: Path,
+  ...init: InitParam<Init, MaybeOptionalInit<Paths[Path]["additionalOperations"], Method>>
+) => Promise<FetchResponse<Paths[Path]["additionalOperations"][Method], Init, Media>>;
+
 export type ClientForPath<PathInfo extends Record<string | number, any>, Media extends MediaType> = {
-  [Method in keyof PathInfo as Uppercase<string & Method>]: <Init extends MaybeOptionalInit<PathInfo, Method>>(
+  [Method in keyof PathInfo as Method extends "additionalOperations" ? never : Uppercase<string & Method>]: <
+    Init extends MaybeOptionalInit<PathInfo, Method>,
+  >(
     ...init: InitParam<Init, MaybeOptionalInit<PathInfo, Method>>
   ) => Promise<FetchResponse<PathInfo[Method], Init, Media>>;
 };
 
 export interface Client<Paths extends {}, Media extends MediaType = MediaType> {
   readonly baseUrl: string;
-  request: ClientRequestMethod<Paths, Media>;
+  request: ClientRequestMethod<Paths, Media> &
+    ([AdditionalMethod<Paths>] extends [never] ? unknown : ClientAdditionalRequestMethod<Paths, Media>);
   /** Call a GET endpoint */
   GET: ClientMethod<Paths, "get", Media>;
   /** Call a PUT endpoint */
@@ -272,6 +288,8 @@ export interface Client<Paths extends {}, Media extends MediaType = MediaType> {
   PATCH: ClientMethod<Paths, "patch", Media>;
   /** Call a TRACE endpoint */
   TRACE: ClientMethod<Paths, "trace", Media>;
+  /** Call a QUERY endpoint (OpenAPI 3.2) */
+  QUERY: ClientMethod<Paths, "query", Media>;
   /** Register middleware */
   use(...middleware: Middleware[]): void;
   /** Unregister middleware */

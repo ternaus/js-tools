@@ -1,4 +1,4 @@
-export type HttpMethod = "get" | "put" | "post" | "delete" | "options" | "head" | "patch" | "trace";
+export type HttpMethod = "get" | "put" | "post" | "delete" | "options" | "head" | "patch" | "trace" | "query";
 /** 2XX statuses */
 export type OkStatus = 200 | 201 | 202 | 203 | 204 | 206 | 207 | "2XX";
 /** 4XX and 5XX statuses */
@@ -72,6 +72,20 @@ export type PathsWithMethod<Paths extends {}, PathnameMethod extends HttpMethod>
     : never;
 }[keyof Paths];
 
+/** Methods listed under `additionalOperations` of every path item that has them */
+export type AdditionalMethod<Paths extends {}> = Paths[keyof Paths] extends infer Item
+  ? Item extends { additionalOperations: infer Operations }
+    ? keyof Operations & string
+    : never
+  : never;
+
+/** Given an OpenAPI **Paths Object**, find all paths that define the given additional operation */
+export type PathsWithAdditionalMethod<Paths extends {}, Method extends string> = {
+  [Pathname in keyof Paths]: Paths[Pathname] extends { additionalOperations: { [K in Method]: any } }
+    ? Pathname
+    : never;
+}[keyof Paths];
+
 /**
  * DO NOT USE!
  * Only used only for OperationObject type inference
@@ -84,8 +98,8 @@ export interface OperationObject {
 
 /** Internal helper used in PathsWithMethod */
 export type PathItemObject = {
-  [M in HttpMethod]: OperationObject;
-} & { parameters?: any };
+  [M in Exclude<HttpMethod, "query">]: OperationObject;
+} & { query?: OperationObject; parameters?: any };
 
 /** Return `responses` for an Operation Object */
 export type ResponseObjectMap<T> = T extends { responses: any } ? T["responses"] : unknown;
