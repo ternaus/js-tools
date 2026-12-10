@@ -3,6 +3,22 @@ import type { DefaultTheme, UserConfig } from "vitepress";
 const siteUrl = "https://ternaus.github.io";
 const siteBase = "/js-tools";
 const googleTagId = "G-NF874BVLYY";
+// Default window sizes of headless browsers that hide `navigator.webdriver`.
+const headlessScreens = ["800x600", "1280x1200", "1280x1280", "1280x1600", "1366x1366", "1600x1600", "1800x1125"];
+const googleTag = `if (
+  location.hostname === "${new URL(siteUrl).hostname}" &&
+  !navigator.webdriver &&
+  !${JSON.stringify(headlessScreens)}.includes(screen.width + "x" + screen.height)
+) {
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag("js", new Date());
+  gtag("config", "${googleTagId}");
+  const tag = document.createElement("script");
+  tag.async = true;
+  tag.src = "https://www.googletagmanager.com/gtag/js?id=${googleTagId}";
+  document.head.append(tag);
+}`;
 
 function addSiteBase(url: string): string {
   const value = new URL(url, siteUrl);
@@ -36,12 +52,7 @@ const shared: UserConfig<DefaultTheme.Config> = {
   },
   head: [
     ["link", { rel: "icon", href: "/js-tools/favicon.svg", type: "image/svg+xml" }],
-    ["script", { async: "", src: `https://www.googletagmanager.com/gtag/js?id=${googleTagId}` }],
-    [
-      "script",
-      {},
-      `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag("js", new Date());\ngtag("config", "${googleTagId}");`,
-    ],
+    ["script", {}, googleTag],
   ],
   themeConfig: {
     siteTitle: "@ternaus/js-tools",
