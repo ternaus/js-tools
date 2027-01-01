@@ -9,7 +9,8 @@ import { removeRepositories, repository } from "./helpers.js";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const cli = path.join(packageRoot, "dist", "cli.js");
-const run = (args: string[]) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+const run = (args: string[], env?: Record<string, string>) =>
+  spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", env: { ...process.env, ...env } });
 
 afterAll(removeRepositories);
 
@@ -49,7 +50,8 @@ describe("repo-checks CLI", () => {
   test("says that a Git repository is required outside one", () => {
     const root = repository(files);
     rmSync(path.join(root, ".git"), { recursive: true });
-    const result = run(["--root", root]);
+    // The temporary directory may itself be inside a repository, and Git translates its messages.
+    const result = run(["--root", root], { GIT_CEILING_DIRECTORIES: path.dirname(root), LC_ALL: "C" });
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("must be a Git repository: fatal: not a git repository");
     expect(result.stderr).not.toContain("Command failed");
