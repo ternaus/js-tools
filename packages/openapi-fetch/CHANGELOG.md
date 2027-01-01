@@ -1,5 +1,18 @@
 # openapi-fetch
 
+## 1.3.3
+
+### Patch Changes
+
+- [#60](https://github.com/ternaus/js-tools/pull/60) [`228bbb6`](https://github.com/ternaus/js-tools/commit/228bbb6593a1a4a96871a6d4afbb5da43107fd90) Thanks [@ternaus](https://github.com/ternaus)! - Fix request serialization:
+  - Headers given as `[name, value]` pairs are sent under their names instead of `0`, `1`, ….
+  - Form-urlencoded bodies omit `null` and `undefined` fields, repeat array fields and send objects as JSON.
+  - `URLSearchParams`, `ArrayBuffer`, typed array and `ReadableStream` bodies are sent as they are, without a default JSON `Content-Type`.
+  - Query strings have no empty `&&` segments, and `null`, `undefined`, empty arrays and empty objects are omitted.
+  - A `./` or `../` in `baseUrl` is no longer rejected as a dot segment.
+- Updated dependencies [[`228bbb6`](https://github.com/ternaus/js-tools/commit/228bbb6593a1a4a96871a6d4afbb5da43107fd90)]:
+  - @ternaus/openapi-typescript-helpers@1.1.1
+
 ## 1.3.2
 
 ### Patch Changes
