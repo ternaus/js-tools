@@ -1,3 +1,7 @@
+---
+description: "Debugging, schema validation, OpenAPI tips and TypeScript settings for getting accurate types out of @ternaus/openapi-typescript."
+---
+
 # Advanced usage
 
 Advanced usage and various topics. Interpret this as loose recommendations for _most_ people, and feel free to disregard if it doesn’t work for your setup!

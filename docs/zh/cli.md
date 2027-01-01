@@ -1,3 +1,7 @@
+---
+description: "@ternaus/openapi-typescript 命令行参考：如何把一个或多个本地或远程的 OpenAPI 模式转换为 TypeScript 类型定义，如何指定输出文件和配置文件，以及所有可用的命令行参数及其默认值说明。"
+---
+
 # CLI
 
 CLI 是使用 openapi-typescript 最常见的方式。CLI 可以解析 JSON 和 YAML，甚至使用 [Redocly CLI](https://redocly.com/docs/cli/commands/lint/) 验证您的模式。它可以解析本地和远程模式（甚至支持基本身份验证）。

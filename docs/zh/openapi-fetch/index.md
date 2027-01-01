@@ -1,3 +1,7 @@
+---
+description: "@ternaus/openapi-fetch 是一个类型安全的 Fetch 客户端，根据 OpenAPI 类型定义自动推断请求参数和响应数据的类型。本页介绍安装方法、基本用法、错误处理以及支持的运行环境。"
+---
+
 <img src="/assets/openapi-fetch.svg" alt="@ternaus/openapi-fetch" width="216" height="40" />
 
 # TypeScript 的类型安全 Fetch 客户端

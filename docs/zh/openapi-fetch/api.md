@@ -1,3 +1,7 @@
+---
+description: "openapi-fetch 的 API 参考：createClient 的全部配置项、路径参数和查询参数的写法、响应的解析方式、自定义序列化器、请求体处理，以及基于路径的客户端写法和对应的类型说明。"
+---
+
 # API
 
 ## createClient

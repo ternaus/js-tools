@@ -1,3 +1,7 @@
+---
+description: "Load data under React Suspense with the typed useSuspenseQuery hook of openapi-react-query, with types inferred from your schema."
+---
+
 # useSuspenseQuery
 
 The `useSuspenseQuery` method allows you to use the original [useSuspenseQuery](https://tanstack.com/query/latest/docs/framework/react/guides/suspense).

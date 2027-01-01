@@ -1,3 +1,7 @@
+---
+description: "如何测试调用 openapi-fetch 的代码：在 Vitest 或 Jest 中用 spy 函数替换 fetch 并检查发出的请求，或者使用 Mock Service Worker 拦截网络请求并返回符合类型定义的模拟响应。"
+---
+
 # 测试
 
 最好在支持 TypeScript 的测试运行器中进行 openapi-fetch 的测试，比如 [Vitest](https://vitest.dev/) 或 Jest。

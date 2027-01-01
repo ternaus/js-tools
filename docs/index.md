@@ -26,6 +26,7 @@ Install the packages you need. Each has its own version and release notes.
 - [@ternaus/openapi-fetch](/openapi-fetch/): call APIs with typed paths, parameters, request bodies, and responses.
 - [@ternaus/openapi-react-query](/openapi-react-query/): use those types with TanStack Query hooks in React 19.
 - [@ternaus/openapi-typescript-helpers](/openapi-typescript-helpers/): reuse the OpenAPI types shared by the clients.
+- [@ternaus/site-audit](/site-audit/): check a static build or live website before release.
 
 Development and type generation require Node.js 24.15+ or 26. Packages use ESM and are checked with TypeScript 7. The generator uses TypeScript 6 internally for its AST API. React packages target React 19; the lint plugin requires ESLint 10 and Biome 2.5.13+.
 

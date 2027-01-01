@@ -1,3 +1,7 @@
+---
+description: "如何在 Node.js 中使用 @ternaus/openapi-typescript：从 JSON 对象、本地文件或远程 URL 加载 OpenAPI 模式，在生成过程中转换 TypeScript 抽象语法树，并把最终的类型定义输出为字符串。"
+---
+
 # Node.js API
 
 Node.js API 对于处理动态创建的模式或在较大应用程序上下文中使用时可能很有用。传递一个 JSON 友好对象以从内存加载模式，或传递一个字符串以从本地文件或远程 URL 加载模式。

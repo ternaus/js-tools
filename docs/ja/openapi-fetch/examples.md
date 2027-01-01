@@ -1,3 +1,7 @@
+---
+description: "openapi-fetch の実行できるサンプルを紹介します。React Query との連携と、生成した型を使う React 19 および Next.js のアプリケーションを確認できます。目的に合う例を選んでください。"
+---
+
 # 使用例
 
 Fetch クライアント、React Query、React 19/Next.js の使用例を参照してください。

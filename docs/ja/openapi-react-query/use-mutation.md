@@ -1,3 +1,7 @@
+---
+description: "openapi-react-query の useMutation フックで POST、PUT、PATCH、DELETE リクエストを送信する方法です。data と error の型はスキーマから推論されます。使用例も紹介します。"
+---
+
 # useMutation
 
 `useMutation` メソッドを使用すると、react-query 本来の [useMutation](https://tanstack.com/query/latest/docs/framework/react/guides/mutations) を利用できます。

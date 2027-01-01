@@ -1,3 +1,7 @@
+---
+description: "Use @ternaus/openapi-typescript from Node.js: load a schema from an object or URL, transform the TypeScript AST and print the result."
+---
+
 # Node.js API
 
 The Node API may be useful if dealing with dynamically-created schemas, or you’re using within context of a larger application. Pass in either a JSON-friendly object to load a schema from memory, or a string to load a schema from a local file or remote URL.

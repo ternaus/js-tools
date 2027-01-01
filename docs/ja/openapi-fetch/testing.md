@@ -1,3 +1,7 @@
+---
+description: "openapi-fetch を呼び出すコードのテスト方法です。Vitest や Jest で fetch 関数をモックする方法と、Mock Service Worker でリクエストを捕捉する方法を説明します。"
+---
+
 # テスト
 
 openapi-fetchのテストは、[Vitest](https://vitest.dev/) や Jest のような TypeScript をサポートするテストランナーで行うのが最適です。

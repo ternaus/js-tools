@@ -8,7 +8,8 @@ on:
       - "packages/*/README.md"
       - "packages/eslint-plugin-react/docs/**"
       - "scripts/prepare-docs.mjs"
-      - "scripts/check-docs.mjs"
+      - "packages/site-audit/**"
+      - "scripts/build.mjs"
       - ".github/actions/setup/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -20,7 +21,8 @@ on:
       - "packages/*/README.md"
       - "packages/eslint-plugin-react/docs/**"
       - "scripts/prepare-docs.mjs"
-      - "scripts/check-docs.mjs"
+      - "packages/site-audit/**"
+      - "scripts/build.mjs"
       - ".github/actions/setup/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -60,3 +62,12 @@ jobs:
       - uses: actions/configure-pages@v6
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  audit-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter @ternaus/site-audit run build
+      - run: pnpm --filter @example/js-tools-docs run audit:live

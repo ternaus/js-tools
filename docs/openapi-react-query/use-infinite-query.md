@@ -1,3 +1,7 @@
+---
+description: "Paginate an OpenAPI endpoint with the typed useInfiniteQuery hook: query keys, page parameters, options and typed data and errors."
+---
+
 # useInfiniteQuery
 
 The `useInfiniteQuery` method allows you to use the original [useInfiniteQuery](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries)

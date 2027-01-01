@@ -1,3 +1,7 @@
+---
+description: "Which upstream projects the @ternaus packages fork, who wrote the original code, how licenses are kept and how the forks are maintained."
+---
+
 # Forks and original authors
 
 This workspace maintains two sets of forks:

@@ -1,3 +1,7 @@
+---
+description: "Fetch data with the typed useQuery hook of openapi-react-query: query keys, query options and types inferred from your schema."
+---
+
 # useQuery
 
 The `useQuery` method allows you to use the original [useQuery](https://tanstack.com/query/latest/docs/framework/react/guides/queries).

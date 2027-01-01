@@ -1,3 +1,7 @@
+---
+description: "Working examples of the typed Fetch client, the React Query integration, a React 19 and Next.js app, and Node.js AST transforms."
+---
+
 # Examples
 
 Use the maintained Fetch client, React Query integration, or the React 19/Next.js example.

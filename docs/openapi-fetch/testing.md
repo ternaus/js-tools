@@ -1,3 +1,7 @@
+---
+description: "Test code that calls openapi-fetch: mock the fetch function with Vitest or Jest, or intercept requests with Mock Service Worker."
+---
+
 # Testing
 
 Testing openapi-fetch is best done in a test runner that supports TypeScript, such as [Vitest](https://vitest.dev/) or Jest.
