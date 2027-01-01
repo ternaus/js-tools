@@ -208,3 +208,52 @@ export default ternaus({ ignores: ['report.mjs'] });
     await plain.remove();
   }
 });
+
+/** Lints `code.js` (two parameters, `debugger`) in a project with the given `biome.jsonc` and returns the messages. */
+async function lintWithBiomeConfig(biomeConfig) {
+  const consumer = await packedConsumer({
+    packed: [packageRoot, biomeConfigRoot],
+    linked: linked(REQUIRED),
+    files: {
+      "biome.jsonc": biomeConfig,
+      "eslint.config.mjs": `import ternaus from '@ternaus/eslint-config';
+
+export default ternaus({ ignores: ['report.mjs'] }, { rules: { 'max-params': ['error', 1], 'no-debugger': 'error' } });
+`,
+      "report.mjs": REPORT,
+      "code.js": "export const add = (a, b) => a + b;\ndebugger;\n",
+    },
+  });
+  try {
+    return report(consumer.directory);
+  } finally {
+    await consumer.remove();
+  }
+}
+
+it("a rule stays on in ESLint when the project turns its Biome replacement off", async () => {
+  const config =
+    '{ /* comment */ "linter": { "rules": { "complexity": { "useMaxParams": "off", // reason\n }, }, }, }\n';
+  assert.deepEqual(await lintWithBiomeConfig(config), ["code.js: max-params 2"]);
+});
+
+it("a null group, a disabled JavaScript linter or recommended: false keep ESLint's rules on", async () => {
+  assert.deepEqual(await lintWithBiomeConfig('{ "linter": { "rules": { "complexity": null } } }\n'), []);
+  const disabled = '{ "javascript": { "linter": { "enabled": false } } }\n';
+  assert.deepEqual(await lintWithBiomeConfig(disabled), ["code.js: max-params 2", "code.js: no-debugger 2"]);
+  const recommended = '{ "linter": { "rules": { "suspicious": { "recommended": false } } } }\n';
+  assert.deepEqual(await lintWithBiomeConfig(recommended), ["code.js: no-debugger 2"]);
+});
+
+it("a group enabled as a whole wins over a global preset of none", async () => {
+  const config = '{ "linter": { "rules": { "preset": "none", "suspicious": "error" } } }\n';
+  assert.deepEqual(await lintWithBiomeConfig(config), ["code.js: max-params 2"]);
+});
+
+it("rules turned off by a group preset or in an override stay on in ESLint", async () => {
+  const preset = '{ "linter": { "rules": { "suspicious": { "preset": "none" } } } }\n';
+  assert.deepEqual(await lintWithBiomeConfig(preset), ["code.js: no-debugger 2"]);
+  const override =
+    '{ "overrides": [{ "includes": ["**/*.js"], "linter": { "rules": { "complexity": { "useMaxParams": "off" } } } }] }\n';
+  assert.deepEqual(await lintWithBiomeConfig(override), ["code.js: max-params 2"]);
+});

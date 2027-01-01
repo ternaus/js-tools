@@ -5,12 +5,25 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 
 import owned from "./biome-owned.json" with { type: "json" };
+import { biomeRulesOff, isBiomeOwned } from "./project-biome.js";
+
+/** The entry that switches off every ESLint rule whose Biome replacements all run in the given project. */
+function ownedBy(directory) {
+  const off = biomeRulesOff(directory);
+  return Object.freeze({
+    name: "ternaus/biome-owned",
+    rules: Object.freeze(
+      Object.fromEntries(
+        Object.entries(owned)
+          .filter(([, replacements]) => isBiomeOwned(replacements, off))
+          .map(([rule]) => [rule, "off"]),
+      ),
+    ),
+  });
+}
 
 /** Every ESLint rule Biome reports, switched off. Keep it after the entries that enable rules. */
-export const biomeOwned = Object.freeze({
-  name: "ternaus/biome-owned",
-  rules: Object.freeze(Object.fromEntries(Object.keys(owned).map((rule) => [rule, "off"]))),
-});
+export const biomeOwned = ownedBy(process.cwd());
 
 function asError(setting) {
   const [severity, ...options] = Array.isArray(setting) ? setting : [setting];
@@ -34,7 +47,7 @@ export function promoteWarnings(configs) {
 
 /** Flattens configs, promotes their warnings and switches off what Biome owns. */
 export function finalize(...configs) {
-  return [...promoteWarnings(defineConfig(...configs)), biomeOwned];
+  return [...promoteWarnings(defineConfig(...configs)), ownedBy(process.cwd())];
 }
 
 export const base = Object.freeze([
