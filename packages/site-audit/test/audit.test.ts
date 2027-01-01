@@ -209,6 +209,11 @@ describe("links", () => {
     ]);
   });
 
+  it("reports a redirect page that leads nowhere", async () => {
+    const files = site({ "moved.html": '<meta http-equiv="refresh" content="0; url=/docs/gone">' });
+    await expect(run(files)).resolves.toEqual(["links: /moved broken link (HTTP 404): /docs/gone"]);
+  });
+
   it("decodes anchors and paths", async () => {
     const files = site({
       "404.html": '<a href="/docs/%D0%B0%20b#%D1%8F">x</a>',
@@ -255,6 +260,18 @@ describe("preflight", () => {
     const moved = site({ "old.html": '<meta http-equiv="refresh" content="0; url=/docs/about">' });
     await expect(run(moved, { against })).resolves.toEqual([]);
     await expect(run(site(), { against, ignore: ["old"] })).resolves.toEqual([]);
+  });
+
+  it.each([
+    ["a missing page", "missing"],
+    ["itself", "old"],
+    ["an unlisted page", "404"],
+  ])("rejects a redirect page that leads to %s", async (_name, destination) => {
+    const moved = site({ "old.html": `<meta http-equiv="refresh" content="0; url='/docs/${destination}'">` });
+    const failures = await run(moved, { against: await live(release()) });
+    expect(failures).toContain(
+      "preflight: /old is published now, but the candidate does not redirect it to a page of its sitemap",
+    );
   });
 
   it("fails when the live release cannot be read", async () => {

@@ -13,13 +13,13 @@ export interface Page {
   /** Anchor targets: every `id`, and `name` on `<a>`. */
   ids: Set<string>;
   noindex: boolean;
-  /** The page is a `<meta http-equiv="refresh">` redirect, not content. */
-  redirect: boolean;
+  /** Destination of a `<meta http-equiv="refresh">` redirect; such a page is not content. */
+  redirect?: string;
   baseHref?: string;
 }
 
 const NOINDEX = /\b(noindex|none)\b/i;
-const REDIRECT_REFRESH = /;\s*url\s*=/i;
+const REDIRECT_REFRESH = /;\s*url\s*=\s*['"]?([^'"]*)/i;
 
 function readMeta(page: Page, attributes: Record<string, string>): void {
   const name = (attributes.name ?? "").toLowerCase();
@@ -32,8 +32,8 @@ function readMeta(page: Page, attributes: Record<string, string>): void {
   if (attributes.property === "og:image") {
     page.ogImages.push(content);
   }
-  if (attributes["http-equiv"]?.toLowerCase() === "refresh" && REDIRECT_REFRESH.test(content)) {
-    page.redirect = true;
+  if (attributes["http-equiv"]?.toLowerCase() === "refresh") {
+    page.redirect ??= REDIRECT_REFRESH.exec(content)?.[1]?.trim();
   }
 }
 
@@ -68,7 +68,6 @@ export function parseHtml(html: string): Page {
     links: [],
     ids: new Set(),
     noindex: false,
-    redirect: false,
   };
   // `<template>` content is not part of the document, and an SVG `<title>` is not the page title.
   let templates = 0;

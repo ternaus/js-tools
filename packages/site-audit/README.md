@@ -36,7 +36,7 @@ The exit code is 0 for a clean site, 1 when a check fails, and 2 when the audit 
 | `links`       | An internal link does not resolve, its `#anchor` does not exist, or a relative link leaves the base path.                                                                               |
 | `noindex`     | A sitemap page is `noindex` in its robots meta tag or `X-Robots-Tag` header.                                                                                                            |
 | `robots`      | `robots.txt` does not list the sitemap.                                                                                                                                                 |
-| `preflight`   | With `--against`: a URL in the published sitemap is missing from the candidate's sitemap and the candidate does not redirect it.                                                        |
+| `preflight`   | With `--against`: a URL in the published sitemap is missing from the candidate's sitemap and the candidate does not redirect it to a listed page.                                       |
 
 An indexable page is an HTML page that is not `404.html`, not `noindex` and not a `<meta http-equiv="refresh">` redirect. Metadata checks apply to indexable pages. Links are checked on every HTML file of a directory, and on every sitemap page of a running site.
 

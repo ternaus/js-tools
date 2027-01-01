@@ -25,7 +25,7 @@ const OG_HEIGHT = 630;
 const isNoindex = (document: Document) =>
   document.page.noindex || /\b(noindex|none)\b/i.test(document.robotsHeader ?? "");
 
-const isContent = (document: Document) => !(document.notFoundPage || document.page.redirect);
+const isContent = (document: Document) => !document.notFoundPage && document.page.redirect === undefined;
 
 /** Pages that search engines should index; metadata rules apply to these. */
 const indexable = (site: Site) => site.documents.filter((document) => isContent(document) && !isNoindex(document));
@@ -69,7 +69,7 @@ function unique(
 
 const sitemapCheck: Check = async ({ site }) => {
   const failures: Failure[] = [...site.sitemapErrors];
-  const redirectPages = new Set(site.documents.filter(({ page }) => page.redirect).map(({ url }) => url));
+  const redirectPages = new Set(site.documents.filter(({ page }) => page.redirect !== undefined).map(({ url }) => url));
   await mapConcurrent(site.sitemap, async (url) => {
     const resource = await site.get(url);
     let message: string | undefined;
@@ -252,7 +252,11 @@ const linksCheck: Check = async ({ site }) => {
   // Every page links the navigation, so each target is read once.
   const targets = new Map<string, Promise<LinkTarget>>();
   const links = site.documents.flatMap((document) =>
-    [...new Set(document.page.links)].map((href) => ({ document, href, link: resolveLink(site, document, href) })),
+    [...new Set([...document.page.links, ...(document.page.redirect ? [document.page.redirect] : [])])].map((href) => ({
+      document,
+      href,
+      link: resolveLink(site, document, href),
+    })),
   );
   const failures = await mapConcurrent(links, async ({ document, href, link }) => {
     const fail = (message: string) => ({ url: document.url, message: `${message}: ${href}` });
@@ -293,6 +297,27 @@ const robotsCheck: Check = async ({ site }) => {
   return listed.includes(site.sitemapUrl) ? [] : [{ url, message: `does not list Sitemap: ${site.sitemapUrl}` }];
 };
 
+/** Where a visitor of `url` ends up after HTTP and meta-refresh redirects; undefined for a dead end or a loop. */
+async function destination(site: Site, url: string): Promise<string | undefined> {
+  const seen = new Set<string>();
+  let current = url;
+  while (!seen.has(current)) {
+    seen.add(current);
+    const resource = await site.get(current);
+    if (resource.status !== 200) {
+      return;
+    }
+    const refresh = resource.html ? parseHtml(resource.body.toString("utf8")).redirect : undefined;
+    if (refresh === undefined) {
+      return resource.url;
+    }
+    if (!URL.canParse(refresh, resource.url)) {
+      return;
+    }
+    current = new URL(refresh, resource.url).href;
+  }
+}
+
 const preflightCheck: Check = async ({ site, against }) => {
   if (!against) {
     return [];
@@ -303,15 +328,17 @@ const preflightCheck: Check = async ({ site, against }) => {
   const removed = [...published.urls].filter((url) => !(site.sitemap.has(url) || site.ignored(url)));
   await mapConcurrent(removed, async (url) => {
     const resource = await site.get(url);
-    const moved =
-      resource.status === 200 &&
-      (resource.redirected
-        ? site.sitemap.has(resource.url)
-        : resource.html && parseHtml(resource.body.toString("utf8")).redirect);
-    if (!moved) {
-      const state = resource.status === 200 ? "is not in its sitemap" : `answers ${describeStatus(resource)}`;
-      failures.push({ url, message: `is published now, but the candidate ${state}` });
+    const target = await destination(site, url);
+    if (target !== undefined && target !== url && site.sitemap.has(target)) {
+      return;
     }
+    let state = "does not redirect it to a page of its sitemap";
+    if (resource.status !== 200) {
+      state = `answers ${describeStatus(resource)}`;
+    } else if (target === url) {
+      state = "is not in its sitemap";
+    }
+    failures.push({ url, message: `is published now, but the candidate ${state}` });
   });
   return failures;
 };
