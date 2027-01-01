@@ -1,6 +1,8 @@
+import ast from '../util/ast.js';
 import docsUrl from '../util/docsUrl.js';
 import reactImports from '../util/reactImports.js';
 
+const { getStaticName } = ast;
 const EVENT_NAMES = new Set(['onEnter', 'onExit', 'onShare', 'onUpdate']);
 const FUNCTION_TYPES = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration']);
 
@@ -8,9 +10,7 @@ function isInstanceAnimationCall(node, parameterName) {
   if (
     node.type !== 'CallExpression' ||
     node.callee.type !== 'MemberExpression' ||
-    node.callee.computed ||
-    node.callee.property.type !== 'Identifier' ||
-    node.callee.property.name !== 'animate'
+    getStaticName(node.callee.property, node.callee.computed) !== 'animate'
   ) {
     return false;
   }

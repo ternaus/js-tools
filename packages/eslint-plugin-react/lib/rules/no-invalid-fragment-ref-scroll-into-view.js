@@ -1,18 +1,17 @@
+import ast from '../util/ast.js';
 import docsUrl from '../util/docsUrl.js';
 import reactImports from '../util/reactImports.js';
+
+const { getStaticName } = ast;
 
 function getScrollRef(context, node) {
   const callee = node.callee;
   if (
     callee.type !== 'MemberExpression' ||
-    callee.computed ||
-    callee.property.type !== 'Identifier' ||
-    callee.property.name !== 'scrollIntoView' ||
+    getStaticName(callee.property, callee.computed) !== 'scrollIntoView' ||
     callee.object.type !== 'MemberExpression' ||
-    callee.object.computed ||
     callee.object.object.type !== 'Identifier' ||
-    callee.object.property.type !== 'Identifier' ||
-    callee.object.property.name !== 'current'
+    getStaticName(callee.object.property, callee.object.computed) !== 'current'
   ) {
     return null;
   }

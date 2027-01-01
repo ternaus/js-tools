@@ -59,6 +59,15 @@ ruleTester.run('no-invalid-fragment-ref-scroll-into-view', rule, {
         import { Fragment, useRef } from 'react';
         const fragmentRef = useRef(null);
         <Fragment ref={fragmentRef}><div /></Fragment>;
+        fragmentRef['current']['scrollIntoView']({ behavior: 'smooth' });
+      `,
+      errors: [{ messageId: 'invalidArgument' }],
+    },
+    {
+      code: `
+        import { Fragment, useRef } from 'react';
+        const fragmentRef = useRef(null);
+        <Fragment ref={fragmentRef}><div /></Fragment>;
         fragmentRef.current.scrollIntoView({ behavior: 'smooth' });
       `,
       errors: [{ messageId: 'invalidArgument' }],

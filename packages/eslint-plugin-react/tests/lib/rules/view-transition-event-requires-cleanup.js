@@ -60,6 +60,15 @@ ruleTester.run('view-transition-event-requires-cleanup', rule, {
       code: `
         import { ViewTransition } from 'react';
         <ViewTransition onEnter={(instance) => {
+          instance.new['animate'](keyframes);
+        }}><Page /></ViewTransition>;
+      `,
+      errors: [{ messageId: 'missingCleanup' }],
+    },
+    {
+      code: `
+        import { ViewTransition } from 'react';
+        <ViewTransition onEnter={(instance) => {
           instance.new.animate(keyframes);
         }}><Page /></ViewTransition>;
       `,
