@@ -45,17 +45,33 @@ describe("checkWorkflowSource", () => {
     expect(found(job("    permissions: write-all\n", `a/b@${SHA}`))).toEqual(["4 broad-permissions"]);
   });
 
+  test("follows YAML aliases", () => {
+    const source = `permissions: {}\njobs:\n  one:\n    steps: &steps\n      - uses: &action a/b@v1\n      - uses: *action\n  two:\n    steps: *steps\n`;
+    expect(found(source)).toEqual(["5 unpinned-action", "5 unpinned-action", "5 unpinned-action", "5 unpinned-action"]);
+  });
+
+  test("tells workflows from actions by an absolute path too", () => {
+    const rules = (file: string) => checkWorkflowSource(file, job("", "a/b@v1")).map(({ rule }) => rule);
+    expect(rules(`/repo/${FILE}`)).toEqual(["job-permissions", "unpinned-action"]);
+    expect(rules("C:\\repo\\.github\\workflows\\action.yml")).toEqual(["job-permissions", "unpinned-action"]);
+  });
+
   test("reports invalid YAML and a workflow without jobs", () => {
     expect(found("jobs: [")).toEqual(["undefined invalid-yaml"]);
     expect(found("on: push\n")).toEqual(["1 missing-jobs"]);
   });
 });
 
-test("checkWorkflows reads workflows and composite actions", () => {
+test("checkWorkflows reads workflows and composite actions anywhere", () => {
   const root = repository({
     [FILE]: job("    permissions: {}\n", "a/b@v1"),
     ".github/actions/setup/action.yml": "runs:\n  using: composite\n  steps:\n    - uses: a/b@v1\n",
+    "tools/lint/action.yaml": "runs:\n  using: composite\n  steps:\n    - uses: a/b@v1\n",
     "docs/example.yml": job("", "a/b@v1"),
   });
-  expect(checkWorkflows(root).map(({ file }) => file)).toEqual([".github/actions/setup/action.yml", FILE]);
+  expect(checkWorkflows(root).map(({ file }) => file)).toEqual([
+    ".github/actions/setup/action.yml",
+    FILE,
+    "tools/lint/action.yaml",
+  ]);
 });

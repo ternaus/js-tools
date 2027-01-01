@@ -136,14 +136,20 @@ function covers(exception: BiomeException, includes: string[] | undefined): bool
 
 function requirementFindings(requirement: BiomeRequirement, blocks: Block[], file: string): Finding[] {
   const wanted = JSON.stringify(requirement.includes);
-  const selected = blocks.filter(({ includes }) => JSON.stringify(includes) === wanted);
+  // Later blocks with the same includes override earlier ones, as in Biome.
+  let preset: string | undefined;
+  let domains: Record<string, string> = {};
+  for (const { includes, linter } of blocks) {
+    if (JSON.stringify(includes) === wanted) {
+      preset = presetOf(linter.rules) ?? preset;
+      domains = { ...domains, ...linter.domains };
+    }
+  }
   const scope = requirement.includes?.join(", ") ?? "the top-level config";
   const missing = [
-    ...(requirement.preset && !selected.some(({ linter }) => presetOf(linter.rules) === requirement.preset)
-      ? [`preset "${requirement.preset}"`]
-      : []),
+    ...(requirement.preset && preset !== requirement.preset ? [`preset "${requirement.preset}"`] : []),
     ...(requirement.domains ?? [])
-      .filter((domain) => !selected.some(({ linter }) => linter.domains?.[domain] === "all"))
+      .filter((domain) => domains[domain] !== "all")
       .map((domain) => `domain ${domain} set to "all"`),
   ];
   return missing.map((item) => ({ file, rule: "missing-requirement", message: `${scope} must set ${item}` }));
@@ -151,18 +157,20 @@ function requirementFindings(requirement: BiomeRequirement, blocks: Block[], fil
 
 /** Reports Biome settings weaker than the `all` preset that have no declared exception, and stale exceptions. */
 export function checkBiomeConfig(root: string, { exceptions = [], require = [] }: BiomeOptions = {}): Finding[] {
-  const configs = repositoryFiles(root).filter((file) => CONFIG_NAME.test(file));
+  // `createRequire` rejects relative paths.
+  const directory = path.resolve(root);
+  const configs = repositoryFiles(directory).filter((file) => CONFIG_NAME.test(file));
   const rootConfig = ROOT_CONFIGS.find((name) => configs.includes(name));
   if (!rootConfig) {
     return [{ file: "biome.json", rule: "missing-config", message: "no Biome config in the repository root" }];
   }
-  const main = load(root, path.join(root, rootConfig), "");
+  const main = load(directory, path.join(directory, rootConfig), "");
   const loaded = [main];
   // Biome treats a nested file as a project config only when it declares that it is not a root.
   for (const file of configs.filter((candidate) => candidate.includes("/"))) {
-    const config = parseJsonc(path.join(root, file)) as BiomeConfig;
+    const config = parseJsonc(path.join(directory, file)) as BiomeConfig;
     if (config.root === false || config.extends === "//") {
-      loaded.push(load(root, path.join(root, file), `${path.posix.dirname(file)}/`));
+      loaded.push(load(directory, path.join(directory, file), `${path.posix.dirname(file)}/`));
     }
   }
   const blocks = loaded.flatMap((item) => item.blocks);

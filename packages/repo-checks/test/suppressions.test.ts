@@ -30,6 +30,7 @@ describe("checkSuppressions", () => {
     ["a.jsx", "export const a = <div>{/* eslint-disable-line */}</div>;"],
     ["a.css", "a { color: red; /* biome-ignore lint/complexity/noImportantStyles: */ }"],
     ["biome.jsonc", "{ // biome-ignore lint\n}"],
+    ["a.css", "a { background: url(https://example.com/a.png); } /* biome-ignore lint */"],
   ])("reports a missing reason in %s: %j", (file, source) => {
     expect(rules({ [file]: source })).toEqual([expect.stringContaining("missing-reason")]);
   });

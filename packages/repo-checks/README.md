@@ -77,10 +77,10 @@ Not checked: `warn` severities (run Biome with `--error-on-warnings`), rule opti
 
 ## Workflows
 
-The check reads `.github/workflows/*.yml` and the composite actions under `.github/actions/`.
+The check reads `.github/workflows/*.yml` and every `action.yml` for composite actions.
 
 - Each `uses` is a local path, `owner/repo@<40 hex characters>`, or a `docker://` image with a `sha256` digest. This includes GitHub's own actions and reusable workflows. Keep the tag in a comment (`# v7.0.1`) so Renovate can update the pin.
-- Each job declares `permissions`, or inherits a workflow-level mapping that only grants `read` or `none` (`{}` grants nothing). `read-all` and `write-all` are rejected. Write scopes belong to the job that uses them.
+- Each job declares `permissions`, or inherits a workflow-level mapping that only grants `read` or `none` (`{}` grants nothing). `read-all` and `write-all` are rejected. Write scopes belong to the job that uses them; whether a job needs the scopes it declares is left to review.
 
 ## Programmatic API
 

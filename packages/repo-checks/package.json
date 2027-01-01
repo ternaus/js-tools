@@ -37,6 +37,7 @@
     "lint": "pnpm run lint:js && pnpm run typecheck",
     "lint:js": "biome lint . --error-on-warnings",
     "prepack": "pnpm run build",
+    "pretest": "pnpm run build",
     "test": "pnpm run test:js && pnpm run test:exports",
     "test:js": "vitest run --config ../../vitest.config.ts --project repo-checks",
     "test:exports": "publint --strict",

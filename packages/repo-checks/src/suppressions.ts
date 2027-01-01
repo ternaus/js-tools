@@ -14,9 +14,11 @@ interface SourceComment {
 
 const SCRIPT = /\.[cm]?[jt]sx?$/u;
 const SCANNED = /\.(?:[cm]?[jt]sx?|css|jsonc?)$/u;
+const STYLE = /\.css$/u;
 const MENTIONS_DIRECTIVE = /biome-ignore|eslint-disable/u;
-// Strings are matched so that comment markers inside them are skipped.
-const STYLE_OR_JSON_TOKEN = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu;
+// Strings and unquoted URLs are matched so that comment markers inside them are skipped. CSS has no line comments.
+const STYLE_TOKEN = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|url\(\s*[^\s"')][^)\n]*\)|\/\*[\s\S]*?\*\//giu;
+const JSON_TOKEN = /"(?:\\.|[^"\\\n])*"|\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu;
 // A directive counts only at the start of its comment, as in Biome and ESLint.
 const COMMENT_PREFIX = /^(?:\/\/|\/\*)[\s*]*/u;
 const COMMENT_END = /\*\/$/u;
@@ -36,9 +38,9 @@ function scriptComments(file: string, source: string): { comments: SourceComment
   };
 }
 
-function styleOrJsonComments(source: string): SourceComment[] {
-  return Array.from(source.matchAll(STYLE_OR_JSON_TOKEN), (match) => ({ text: match[0], offset: match.index })).filter(
-    ({ text }) => text.startsWith("/"),
+function tokenComments(source: string, token: RegExp): SourceComment[] {
+  return Array.from(source.matchAll(token), (match) => ({ text: match[0], offset: match.index })).filter(({ text }) =>
+    text.startsWith("/"),
   );
 }
 
@@ -78,7 +80,7 @@ function problemWith(
 function fileFindings(file: string, source: string, options: SuppressionOptions): Finding[] {
   const { comments, failed } = SCRIPT.test(file)
     ? scriptComments(file, source)
-    : { comments: styleOrJsonComments(source), failed: false };
+    : { comments: tokenComments(source, STYLE.test(file) ? STYLE_TOKEN : JSON_TOKEN), failed: false };
   const findings: Finding[] = [];
   if (failed) {
     findings.push({ file, rule: "unparsable", message: "cannot parse the file, so its suppressions are unchecked" });

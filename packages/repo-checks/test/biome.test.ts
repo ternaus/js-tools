@@ -1,3 +1,5 @@
+import path from "node:path";
+import process from "node:process";
 import { afterAll, describe, expect, test } from "vitest";
 
 import { checkBiomeConfig } from "../src/biome.js";
@@ -69,6 +71,8 @@ describe("checkBiomeConfig", () => {
       "node_modules/shared/biome.json": off,
     };
     expect(messages({ ...shared, "biome.json": config({ extends: ["shared/biome"] }) })).toEqual([]);
+    const root = repository({ ...shared, "biome.json": config({ extends: ["shared/biome"] }) });
+    expect(checkBiomeConfig(path.relative(process.cwd(), root))).toEqual([]);
     expect(messages({ "base.json": off, "biome.json": config({ extends: ["./base.json"] }) })).toEqual([
       expect.stringContaining("style/noVar"),
     ]);
@@ -95,5 +99,9 @@ describe("checkBiomeConfig", () => {
       'missing-requirement: lib/** must set preset "all"',
       'missing-requirement: lib/** must set domain react set to "all"',
     ]);
+    const undone = { ...full, overrides: [...full.overrides, { includes, linter: { domains: { react: "none" } } }] };
+    expect(messages({ "biome.json": config(undone) }, { require })).toContain(
+      'missing-requirement: lib/** must set domain react set to "all"',
+    );
   });
 });

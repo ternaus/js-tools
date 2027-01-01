@@ -61,7 +61,7 @@
     "docs:rules": "node scripts/update-rule-documentation.mjs",
     "format": "biome check --write --linter-enabled=false .",
     "format:check": "biome check --linter-enabled=false .",
-    "lint": "pnpm -w run check:repo && pnpm run lint:biome && pnpm run check:eslint-residual && pnpm run lint:eslint && pnpm run typecheck",
+    "lint": "pnpm run lint:biome && pnpm run check:eslint-residual && pnpm run lint:eslint && pnpm run typecheck",
     "lint:biome": "biome lint . --error-on-warnings",
     "lint:eslint": "pnpm -w run lint:eslint",
     "pack:check": "publint --strict",
