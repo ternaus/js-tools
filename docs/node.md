@@ -73,14 +73,14 @@ const ast = await openapiTS(mySchema, { redocly });
 
 The Node API supports all the [CLI flags](cli.md#flags) in `camelCase` format, plus the following additional options:
 
-| Name                |      Type       |     Default     | Description                                                                                  |
-| :------------------ | :-------------: | :-------------: | :------------------------------------------------------------------------------------------- |
-| `transform`         |   `Function`    |                 | Override the default Schema Object ➝ TypeScript transformer in certain scenarios             |
-| `postTransform`     |   `Function`    |                 | Same as `transform` but runs _after_ the TypeScript transformation                           |
-| `transformProperty` |   `Function`    |                 | Transform individual property signatures for Schema Object properties                        |
-| `silent`            |    `boolean`    |     `false`     | Silence warning messages (fatal errors will still show)                                      |
-| `cwd`               | `string \| URL` | `process.cwd()` | (optional) Provide the current working directory to help resolve remote `$ref`s (if needed). |
-| `inject`            |    `string`     |                 | Inject arbitrary TypeScript types into the start of the file                                 |
+| Name                |      Type       |     Default     | Description                                                                                 |
+| :------------------ | :-------------: | :-------------: | :------------------------------------------------------------------------------------------ |
+| `transform`         |   `Function`    |                 | Override the default Schema Object ➝ TypeScript transformer in certain scenarios            |
+| `postTransform`     |   `Function`    |                 | Same as `transform` but runs _after_ the TypeScript transformation                          |
+| `transformProperty` |   `Function`    |                 | Transform individual property signatures for Schema Object properties                       |
+| `silent`            |    `boolean`    |     `false`     | Silence warning messages (fatal errors will still show)                                     |
+| `cwd`               | `string \| URL` | `process.cwd()` | (optional) Directory that relative `$ref`s of object, string and stream input resolve from. |
+| `inject`            |    `string`     |                 | Inject arbitrary TypeScript types into the start of the file                                |
 
 ### transform / postTransform
 

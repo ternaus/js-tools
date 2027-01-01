@@ -371,7 +371,7 @@ export declare function defaultPathSerializer(pathname: string, pathParams: Reco
 export declare function defaultBodySerializer<T>(
   body: T,
   headers?: Headers | Record<string, string>,
-): string | FormData;
+): string | FormData | Blob | URLSearchParams | ArrayBuffer | ArrayBufferView | ReadableStream;
 
 /** Construct URL string from baseUrl and handle path and query params */
 export declare function createFinalURL<O>(

@@ -1,7 +1,9 @@
+import { statSync } from "node:fs";
+import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   BaseResolver,
   bundle,
@@ -100,7 +102,12 @@ export async function validateAndBundle(
   const redocConfigT = performance.now();
   debug("Loaded Redoc config", "redoc", performance.now() - redocConfigT);
   const redocParseT = performance.now();
-  let absoluteRef = fileURLToPath(new URL(options?.cwd ?? `file://${process.cwd()}/`));
+  let absoluteRef = fileURLToPath(options.cwd ?? pathToFileURL(`${process.cwd()}/`));
+  // `$ref`s resolve against the parent of this ref: input without a file of its own needs a name inside a directory
+  // (a directory URL may come without a trailing separator)
+  if (absoluteRef.endsWith(path.sep) || statSync(absoluteRef, { throwIfNoEntry: false })?.isDirectory()) {
+    absoluteRef = path.join(absoluteRef, "openapi-input");
+  }
   if (source instanceof URL) {
     absoluteRef = source.protocol === "file:" ? fileURLToPath(source) : source.href;
   }

@@ -2,7 +2,7 @@ import { performance } from "node:perf_hooks";
 import ts from "@typescript/typescript6";
 import * as changeCase from "change-case";
 import { addJSDocComment, NEVER, QUESTION_TOKEN, tsModifiers, tsPropertyIndex } from "../lib/ts.js";
-import { createRef, debug, getEntries } from "../lib/utils.js";
+import { createRef, debug, getEntries, RESERVED_NAMES } from "../lib/utils.js";
 import type { ComponentsObject, GlobalContext, SchemaObject, TransformNodeOptions } from "../types.js";
 import transformHeaderObject from "./header-object.js";
 import transformMediaTypeObject from "./media-type-object.js";
@@ -44,7 +44,7 @@ const transformers: Record<ComponentTransforms, (node: any, options: TransformNo
  */
 export default function transformComponentsObject(componentsObject: ComponentsObject, ctx: GlobalContext): ts.Node[] {
   const type: ts.TypeElement[] = [];
-  const rootTypeAliases: { [key: string]: ts.TypeAliasDeclaration } = {};
+  const aliases: { section: ComponentTransforms; name: string }[] = [];
   for (const key of Object.keys(transformers) as ComponentTransforms[]) {
     // OpenAPI 3.2: emitted only when used, so 3.0 and 3.1 output stays unchanged
     if (key === "mediaTypes" && !componentsObject.mediaTypes) {
@@ -91,27 +91,7 @@ export default function transformComponentsObject(componentsObject: ComponentsOb
           const shouldSkipEnumSchema = ctx.enum && key === "schemas" && isEnumSchema(item);
 
           if (!shouldSkipEnumSchema) {
-            const componentKey = changeCase.pascalCase(singularizeComponentKey(key));
-            const componentName = ctx.rootTypesKeepCasing && key === "schemas" ? name : changeCase.pascalCase(name);
-            let aliasName = `${componentKey}${componentName}`;
-
-            let conflictCounter = 1;
-
-            while (rootTypeAliases[aliasName] !== undefined) {
-              conflictCounter++;
-              aliasName = `${componentKey}${componentName}_${conflictCounter}`;
-            }
-            const ref = ts.factory.createTypeReferenceNode(`components['${key}']['${name}']`);
-            if (ctx.rootTypesNoSchemaPrefix && key === "schemas") {
-              aliasName = aliasName.replace(componentKey, "");
-            }
-            const typeAlias = ts.factory.createTypeAliasDeclaration(
-              tsModifiers({ export: true }),
-              aliasName,
-              undefined,
-              ref,
-            );
-            rootTypeAliases[aliasName] = typeAlias;
+            aliases.push({ section: key, name });
           }
         }
       }
@@ -128,13 +108,47 @@ export default function transformComponentsObject(componentsObject: ComponentsOb
     debug(`Transformed components → ${key}`, "ts", performance.now() - componentT);
   }
 
-  let rootTypes: ts.TypeAliasDeclaration[] = [];
-  if (ctx.rootTypes) {
-    rootTypes = Object.keys(rootTypeAliases).map((k) => rootTypeAliases[k]);
-  }
-
-  return [ts.factory.createTypeLiteralNode(type), ...rootTypes];
+  return [ts.factory.createTypeLiteralNode(type), ...rootTypeAliases(aliases, ctx)];
 }
+
+const NON_IDENTIFIER_RE = /[^$\p{ID_Continue}]+/gu;
+const IDENTIFIER_START_RE = /^[$_\p{ID_Start}]/u;
+
+/**
+ * Root-level aliases of the components. Built after all components, so that every `--enum` declaration is known.
+ */
+function rootTypeAliases(
+  aliases: { section: ComponentTransforms; name: string }[],
+  ctx: GlobalContext,
+): ts.TypeAliasDeclaration[] {
+  const used = new Set(RESERVED_NAMES);
+  for (const node of ctx.injectFooter) {
+    if (ts.isEnumDeclaration(node)) {
+      used.add(node.name.text);
+    }
+  }
+  return aliases.map(({ section, name }) => {
+    const prefix = changeCase.pascalCase(singularizeComponentKey(section));
+    const keepName = ctx.rootTypesKeepCasing && section === "schemas";
+    const componentName = (keepName ? name : changeCase.pascalCase(name)).replace(NON_IDENTIFIER_RE, "_");
+    // the prefix stays where the name alone is not an identifier
+    const noPrefix = ctx.rootTypesNoSchemaPrefix && section === "schemas" && IDENTIFIER_START_RE.test(componentName);
+    const base = noPrefix ? componentName : `${prefix}${componentName}`;
+    let aliasName = base;
+    for (let suffix = 2; used.has(aliasName); suffix++) {
+      aliasName = `${base}_${suffix}`;
+    }
+    used.add(aliasName);
+    return ts.factory.createTypeAliasDeclaration(
+      tsModifiers({ export: true }),
+      aliasName,
+      undefined,
+      ts.factory.createTypeReferenceNode(`components['${section}']['${name.replace(QUOTE_OR_BACKSLASH_RE, "\\$&")}']`),
+    );
+  });
+}
+
+const QUOTE_OR_BACKSLASH_RE = /['\\]/g;
 
 export function singularizeComponentKey(
   key:

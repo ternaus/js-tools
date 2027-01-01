@@ -25,7 +25,14 @@ import {
   UNDEFINED,
   UNKNOWN,
 } from "../lib/ts.js";
-import { createDiscriminatorProperty, createRef, getDiscriminatorEnumReference, getEntries } from "../lib/utils.js";
+import {
+  createDiscriminatorProperty,
+  createRef,
+  declareUnique,
+  getDiscriminatorEnumReference,
+  getEntries,
+  isRequestPath,
+} from "../lib/utils.js";
 import type { ReferenceObject, SchemaObject, TransformNodeOptions } from "../types.js";
 
 /**
@@ -120,14 +127,17 @@ export function transformSchemaObjectWithComposition(
 
           return true;
         });
-        const enumType = tsEnum(enumName, validSchemaEnums as (string | number)[], metadata, {
+        const declaration = tsEnum(enumName, validSchemaEnums as (string | number)[], metadata, {
           shouldCache: options.ctx.dedupeEnums,
           export: true,
           // readonly: TS enum do not support the readonly modifier
         });
-        if (!options.ctx.injectFooter.includes(enumType)) {
-          options.ctx.injectFooter.push(enumType);
-        }
+        const enumType = declareUnique(
+          options.ctx.injectFooter,
+          declaration,
+          declaration,
+          JSON.stringify([validSchemaEnums, metadata]),
+        );
         const ref = ts.factory.createTypeReferenceNode(enumType.name);
 
         const finalType: ts.TypeNode = hasNull ? tsUnion([ref, NULL]) : ref;
@@ -203,7 +213,12 @@ export function transformSchemaObjectWithComposition(
           },
         );
 
-        options.ctx.injectFooter.push(enumValuesArray);
+        declareUnique(
+          options.ctx.injectFooter,
+          enumValuesArray,
+          enumValuesArray.declarationList.declarations[0],
+          JSON.stringify([cleanedRefPath, extractProperties, fromAdditionalProperties, schemaObject.enum]),
+        );
       }
 
       return unionType;
@@ -530,8 +545,26 @@ function transformSchemaObjectCore(schemaObject: SchemaObject, options: Transfor
   // type: object
   const coreObjectType: ts.TypeElement[] = [];
 
+  // discriminators: explicit mapping on schema object
+  // for all magic inheritance, we will have already gathered it into
+  // ctx.discriminators. But stop objects from referencing their own
+  // discriminator meant for children (!schemaObject.discriminator)
+  // and don't add discriminator properties if we already added/patched
+  // them (options.ctx.discriminators.refsHandled.includes(options.path!).
+  const inherited =
+    (schemaObject.allOf || schemaObject.anyOf) &&
+    !schemaObject.discriminator &&
+    !options.ctx.discriminators.refsHandled.includes(options.path ?? "")
+      ? options.ctx.discriminators.objects[options.path ?? ""]
+      : undefined;
+  // a property the schema declares itself wins over the synthetic one
+  const injected =
+    inherited && !("properties" in schemaObject && schemaObject.properties?.[inherited.propertyName])
+      ? inherited
+      : undefined;
+
   for (const key of schemaObject.required ?? []) {
-    const inherited = (schemaObject.allOf ?? []).some((item) => {
+    const fromAllOf = (schemaObject.allOf ?? []).some((item) => {
       const resolved = "$ref" in item ? options.ctx.resolve<SchemaObject>(item.$ref) : item;
       return !!resolved && "properties" in resolved && !!resolved.properties?.[key];
     });
@@ -545,36 +578,18 @@ function transformSchemaObjectCore(schemaObject: SchemaObject, options: Transfor
       });
     if (
       !("properties" in schemaObject && schemaObject.properties && key in schemaObject.properties) &&
-      !inherited &&
-      !discriminator
+      !fromAllOf &&
+      !discriminator &&
+      injected?.propertyName !== key
     ) {
       coreObjectType.push(ts.factory.createPropertySignature(undefined, tsPropertyIndex(key), undefined, UNKNOWN));
     }
   }
 
-  // discriminators: explicit mapping on schema object
-  for (const k of ["allOf", "anyOf"] as const) {
-    if (!schemaObject[k]) {
-      continue;
-    }
-    // for all magic inheritance, we will have already gathered it into
-    // ctx.discriminators. But stop objects from referencing their own
-    // discriminator meant for children (!schemaObject.discriminator)
-    // and don't add discriminator properties if we already added/patched
-    // them (options.ctx.discriminators.refsHandled.includes(options.path!).
-    const discriminator =
-      !schemaObject.discriminator &&
-      !options.ctx.discriminators.refsHandled.includes(options.path ?? "") &&
-      options.ctx.discriminators.objects[options.path ?? ""];
-    if (discriminator) {
-      coreObjectType.unshift(
-        createDiscriminatorProperty(discriminator, {
-          path: options.path ?? "",
-          readonly: options.ctx.immutable,
-        }),
-      );
-      break;
-    }
+  if (injected) {
+    coreObjectType.unshift(
+      createDiscriminatorProperty(injected, { path: options.path ?? "", readonly: options.ctx.immutable }),
+    );
   }
 
   if (
@@ -614,11 +629,7 @@ function transformSchemaObjectCore(schemaObject: SchemaObject, options: Transfor
         let optional =
           schemaObject.required?.includes(k) ||
           (schemaObject.required === undefined && options.ctx.propertiesRequiredByDefault) ||
-          (hasDefault &&
-            options.ctx.defaultNonNullable &&
-            !options.path?.includes("parameters") &&
-            !options.path?.includes("requestBody") &&
-            !options.path?.includes("requestBodies")) // can’t be required, even with defaults
+          (hasDefault && options.ctx.defaultNonNullable && !isRequestPath(options.path)) // can’t be required, even with defaults
             ? undefined
             : QUESTION_TOKEN;
         let type = $ref

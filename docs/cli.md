@@ -101,7 +101,7 @@ The following flags are supported in the CLI:
 | `--enum-values`                    |       | `false`  | Export enum values as arrays.                                                                                       |
 | `--conditional-enums`              |       | `false`  | Only generate true TS enums when the `x-enum-*` metadata is available. Requires `--enum=true` to be enabled.        |
 | `--dedupe-enums`                   |       | `false`  | Dedupe enum types when `--enum=true` is set                                                                         |
-| `--check`                          |       | `false`  | Check that the generated types are up-to-date.                                                                      |
+| `--check`                          |       | `false`  | Compare the output file (or every Redocly `apis` output) with a new generation and fail on a difference.            |
 | `--exclude-deprecated`             |       | `false`  | Exclude deprecated fields from types                                                                                |
 | `--export-type`                    | `-t`  | `false`  | Export `type` instead of `interface`                                                                                |
 | `--immutable`                      |       | `false`  | Generates immutable types (readonly properties and readonly array)                                                  |
