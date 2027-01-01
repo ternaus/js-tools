@@ -11,6 +11,7 @@ This workspace maintains a fork of [jsx-eslint/eslint-plugin-react](https://gith
 | [@ternaus/openapi-fetch](packages/openapi-fetch)                           | Typed Fetch API client                             |
 | [@ternaus/openapi-react-query](packages/openapi-react-query)               | Typed TanStack Query client for React 19           |
 | [@ternaus/openapi-typescript-helpers](packages/openapi-typescript-helpers) | Shared request and response type helpers           |
+| [@ternaus/repo-checks](packages/repo-checks)                               | Lint suppression and GitHub workflow checks        |
 
 Packages keep independent versions and release notes. Development requires Node.js 24.15+ or 26 and the pnpm version pinned in `package.json`. Source and generated types are checked with TypeScript 7; the OpenAPI generator retains TypeScript 6 as its stable AST dependency.
 

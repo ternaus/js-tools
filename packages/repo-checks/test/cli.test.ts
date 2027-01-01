@@ -1,0 +1,41 @@
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { afterAll, describe, expect, test } from "vitest";
+
+import { removeRepositories, repository } from "./helpers.js";
+
+const packageRoot = fileURLToPath(new URL("..", import.meta.url));
+const cli = path.join(packageRoot, "dist", "cli.js");
+const run = (args: string[]) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+
+afterAll(removeRepositories);
+
+describe("repo-checks CLI", () => {
+  const files = {
+    "biome.json": '{ "linter": { "rules": { "preset": "all" } } }',
+    "a.ts": "// eslint-disable\n",
+  };
+
+  test("runs the named checks and sets the exit code", () => {
+    const root = repository(files);
+    expect(run(["--root", root, "biome", "workflows"]).status).toBe(0);
+    const failed = run(["--root", root]);
+    expect(failed.status).toBe(1);
+    expect(failed.stderr).toContain("a.ts:1 missing-reason");
+  });
+
+  test("reads repo-checks.json and rejects a misspelled option", () => {
+    const ignored = repository({ ...files, "repo-checks.json": '{ "suppressions": { "ignore": ["a.ts"] } }' });
+    expect(run(["--root", ignored]).status).toBe(0);
+    const misspelled = repository({ ...files, "repo-checks.json": '{ "suppressions": { "forbidden": [] } }' });
+    const result = run(["--root", misspelled]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("unknown option suppressions.forbidden");
+  });
+
+  test("rejects an unknown check", () => {
+    expect(run(["lint"]).status).toBe(2);
+  });
+});

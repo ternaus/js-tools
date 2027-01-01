@@ -72,7 +72,13 @@ const shared: UserConfig<DefaultTheme.Config> = {
     const section = route
       .split("/")
       .find((part) =>
-        ["openapi-fetch", "openapi-react-query", "openapi-typescript-helpers", "eslint-plugin-react"].includes(part),
+        [
+          "openapi-fetch",
+          "openapi-react-query",
+          "openapi-typescript-helpers",
+          "eslint-plugin-react",
+          "repo-checks",
+        ].includes(part),
       );
     const language = route.startsWith("ja/") ? "日本語" : route.startsWith("zh/") ? "简体中文" : "";
     const title = route

@@ -20,6 +20,7 @@ export default defineConfig({
           typecheck: { enabled: true, tsconfig: "tsconfig.json" },
         },
       },
+      { extends: true, test: { name: "repo-checks", root: "packages/repo-checks" } },
       {
         extends: true,
         plugins: [react()],

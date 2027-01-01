@@ -28,3 +28,4 @@ packages/openapi-typescript/test/fixtures/redocly/output/
 packages/openapi-typescript/test/fixtures/redocly-flag/output/
 packages/openapi-typescript/test/fixtures/redocly-flag/output-alt/
 packages/openapi-typescript/test/fixtures/redocly-lint-error/output/
+/docs/repo-checks/
