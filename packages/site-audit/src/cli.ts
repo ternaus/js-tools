@@ -16,6 +16,10 @@ const HELP = `Usage: site-audit [directory | url] [options]
 
 const HTTP = /^https?:\/\//i;
 
+/** Audited pages supply parts of each line; a newline or terminal escape in them must not be printed raw. */
+const printable = (line: string) =>
+  line.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 /** Relative `dir` and `checks` paths in a config file are relative to that file. */
 export async function loadConfig(file: string): Promise<AuditOptions> {
   const absolute = path.resolve(file);
@@ -69,14 +73,14 @@ export async function main(argv: string[]): Promise<number> {
     }
     const { pages, failures } = await audit(options);
     if (failures.length > 0) {
-      const lines = failures.map(({ check, url, message }) => `${check}: ${url} ${message}`);
+      const lines = failures.map(({ check, url, message }) => printable(`${check}: ${url} ${message}`));
       process.stderr.write(`${lines.join("\n")}\n${failures.length} failure(s) on ${pages} pages\n`);
       return 1;
     }
     process.stdout.write(`Audited ${pages} pages: no failures\n`);
     return 0;
   } catch (error) {
-    process.stderr.write(`site-audit: ${(error as Error).message}\n`);
+    process.stderr.write(`${printable(`site-audit: ${(error as Error).message}`)}\n`);
     return 2;
   }
 }

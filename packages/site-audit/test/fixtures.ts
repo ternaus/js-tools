@@ -3,25 +3,56 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { crc32, deflateSync } from "node:zlib";
 
 export const ORIGIN = "https://example.test";
 export const BASE = "/docs/";
 export const ROOT = ORIGIN + BASE;
 
-export function png(width = 1200, height = 630, size = 24): Buffer {
-  const image = Buffer.alloc(size);
-  Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").copy(image);
-  image.writeUInt32BE(width, 16);
-  image.writeUInt32BE(height, 20);
-  return image;
+function chunk(type: string, data: Buffer): Buffer {
+  const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+  const result = Buffer.alloc(body.length + 8);
+  result.writeUInt32BE(data.length, 0);
+  body.copy(result, 4);
+  result.writeUInt32BE(crc32(body), body.length + 4);
+  return result;
 }
 
+/** A decodable black grayscale PNG, padded with a text chunk to `size` bytes. */
+export function png(width = 1200, height = 630, size = 0): Buffer {
+  const header = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0]);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  const signature = Buffer.from("89504e470d0a1a0a", "hex");
+  const head = chunk("IHDR", header);
+  const data = chunk("IDAT", deflateSync(Buffer.alloc((width + 1) * height)));
+  const end = chunk("IEND", Buffer.alloc(0));
+  const padding = size - signature.length - head.length - data.length - end.length - 12;
+  const text = padding >= 0 ? [chunk("tEXt", Buffer.alloc(padding))] : [];
+  return Buffer.concat([signature, head, ...text, data, end]);
+}
+
+/** A decodable gray baseline JPEG: one-symbol Huffman tables make every block the two bits `00`. */
 export function jpeg(width = 1200, height = 630): Buffer {
-  // SOI, a JFIF-like APP0 segment, then a baseline start-of-frame.
-  const image = Buffer.from("ffd8ffe000040000ffc000110800000000000000", "hex");
-  image.writeUInt16BE(height, 13);
-  image.writeUInt16BE(width, 15);
-  return image;
+  const segment = (marker: number, data: number[]) => [0xff, marker, 0, data.length + 2, ...data];
+  const table = (kind: number) => [kind, 1, ...new Array<number>(15).fill(0), 0];
+  const bits = 2 * Math.ceil(width / 8) * Math.ceil(height / 8);
+  const scan = new Array<number>(Math.ceil(bits / 8)).fill(0);
+  if (bits % 8) {
+    scan[scan.length - 1] = 0xff >> (bits % 8);
+  }
+  return Buffer.from([
+    0xff,
+    0xd8,
+    ...segment(0xdb, [0, ...new Array<number>(64).fill(1)]),
+    ...segment(0xc0, [8, height >> 8, height & 0xff, width >> 8, width & 0xff, 1, 1, 0x11, 0]),
+    ...segment(0xc4, table(0x00)),
+    ...segment(0xc4, table(0x10)),
+    ...segment(0xda, [1, 1, 0, 0, 63, 0]),
+    ...scan,
+    0xff,
+    0xd9,
+  ]);
 }
 
 export interface PageParts {
@@ -89,13 +120,29 @@ export async function build(files: Files): Promise<string> {
   return directory;
 }
 
+export interface ServeOptions {
+  /** The host's `/robots.txt`. */
+  robots?: string;
+  /** `Location` of routes that answer 301. */
+  redirects?: Record<string, string>;
+  /** Extra response headers of a file. */
+  headers?: Record<string, Record<string, string>>;
+}
+
 /** Serves `files` under the base path; `about` answers with `about.html`, and `guide` redirects to `guide/`. */
-export async function serve(files: Files): Promise<{ url: string; close: () => void }> {
+export async function serve(files: Files, options: ServeOptions = {}): Promise<{ url: string; close: () => void }> {
   const directory = await build(files);
+  const { robots = `Sitemap: ${ROOT}sitemap.xml`, redirects = {}, headers = {} } = options;
   const server = createServer(async (request, response) => {
-    const route = new URL(request.url ?? "/", ORIGIN).pathname.slice(BASE.length);
-    if (files[`${route}/index.html`] !== undefined) {
-      response.writeHead(301, { location: `${BASE}${route}/` }).end();
+    const { pathname } = new URL(request.url ?? "/", ORIGIN);
+    if (pathname === "/robots.txt" && robots) {
+      response.writeHead(200).end(robots);
+      return;
+    }
+    const route = pathname.slice(BASE.length);
+    const location = redirects[route] ?? (files[`${route}/index.html`] === undefined ? undefined : `${pathname}/`);
+    if (location !== undefined) {
+      response.writeHead(301, { location }).end();
       return;
     }
     const name = [route, `${route}.html`, `${route}index.html`].find((file) => files[file] !== undefined);
@@ -103,7 +150,8 @@ export async function serve(files: Files): Promise<{ url: string; close: () => v
       response.writeHead(404).end();
       return;
     }
-    response.writeHead(200, { "content-type": name.endsWith(".html") ? "text/html" : "application/octet-stream" });
+    const type = name.endsWith(".html") ? "text/html" : "application/octet-stream";
+    response.writeHead(200, { "content-type": type, ...headers[name] });
     response.end(await readFile(path.join(directory, name)));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

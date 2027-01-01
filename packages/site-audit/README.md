@@ -24,25 +24,29 @@ The exit code is 0 for a clean site, 1 when a check fails, and 2 when the audit 
 
 ## Checks
 
-| Name          | Fails when                                                                                                                                                                              |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sitemap`     | The sitemap or a shard of its sitemap index cannot be read, an entry does not answer 200 at that exact URL, is a redirect page, or is listed twice, or an indexable page is not listed. |
-| `canonical`   | A page does not have exactly one canonical link equal to the URL it is served at, trailing slash included.                                                                              |
-| `h1`          | A page does not have exactly one `<h1>`.                                                                                                                                                |
-| `title`       | A title is missing, repeated on another page, or longer than 70 characters.                                                                                                             |
-| `description` | A meta description is missing, repeated on another page, or shorter than 90 characters.                                                                                                 |
-| `og-image`    | `og:image` is missing or not absolute, does not load, is not a 1200×630 PNG or JPEG, or is 600,000 bytes or more (WhatsApp shows no preview).                                           |
-| `json-ld`     | A JSON-LD block does not parse.                                                                                                                                                         |
-| `links`       | An internal link does not resolve, its `#anchor` does not exist, or a relative link leaves the base path.                                                                               |
-| `noindex`     | A sitemap page is `noindex` in its robots meta tag or `X-Robots-Tag` header.                                                                                                            |
-| `robots`      | `robots.txt` does not list the sitemap.                                                                                                                                                 |
-| `preflight`   | With `--against`: a URL in the published sitemap is missing from the candidate's sitemap and the candidate does not redirect it to a listed page.                                       |
+| Name          | Fails when                                                                                                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sitemap`     | The sitemap or a shard of its sitemap index cannot be read, an entry does not answer 200 at that exact URL, is a redirect page, or a URL or shard is listed twice, or an indexable page is not listed. |
+| `canonical`   | A page does not have exactly one canonical link equal to the URL it is served at, trailing slash included.                                                                                             |
+| `h1`          | A page does not have exactly one `<h1>`.                                                                                                                                                               |
+| `title`       | A title is missing, repeated on another page, or longer than 70 characters.                                                                                                                            |
+| `description` | A meta description is missing, repeated on another page, or shorter than 90 characters.                                                                                                                |
+| `og-image`    | `og:image` is missing or not absolute, does not load, is not a complete 1200×630 PNG or JPEG, or is 600,000 bytes or more (WhatsApp shows no preview).                                                 |
+| `json-ld`     | A JSON-LD block does not parse.                                                                                                                                                                        |
+| `links`       | An internal link does not resolve, its `#anchor` does not exist, or a relative link leaves the base path.                                                                                              |
+| `noindex`     | A sitemap URL is `noindex` or `none` in its `X-Robots-Tag` header, or in a robots meta tag for `robots` or a major search crawler.                                                                     |
+| `robots`      | The host's `/robots.txt` does not list the sitemap.                                                                                                                                                    |
+| `preflight`   | With `--against`: a URL in the published sitemap is missing from the candidate's sitemap and the candidate does not redirect it to a listed page.                                                      |
 
 An indexable page is an HTML page that is not `404.html`, not `noindex` and not a `<meta http-equiv="refresh">` redirect. Metadata checks apply to indexable pages. Links are checked on every HTML file of a directory, and on every sitemap page of a running site.
 
 A running site cannot be listed, so there the audit finds unlisted pages only through links from listed ones. `preflight` compares sitemaps: files and pages that the published sitemap does not list are not compared.
 
-The checks read the HTML that the server sends. Content that JavaScript adds in the browser is not seen.
+Crawlers read `robots.txt` only at the root of a host. The `robots` check of a directory runs when the base path is `/`; under a base path, such as a GitHub Pages project site, the build cannot supply that file, so audit the live URL.
+
+The audit reads at most 50,000,000 bytes of a response. A larger page or sitemap fails; a link to a larger file is fine. URLs that a page names on other hosts, such as a CDN card, must resolve to public addresses.
+
+The checks read the HTML that the server sends. Content that JavaScript adds in the browser is not seen. Images are checked for whole chunks and markers, not decoded.
 
 ## Configuration
 

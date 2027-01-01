@@ -1,5 +1,5 @@
 import path from "node:path";
-import { type Page, parseHtml, parseSitemap } from "./parse.js";
+import { MAX_BODY_BYTES, type Page, parseHtml, parseSitemap, type Sitemap } from "./parse.js";
 import { type DirectorySource, directorySource, liveSource, type Resource, type Source } from "./source.js";
 
 export interface Document {
@@ -22,6 +22,13 @@ export interface Site {
   root: string;
   mode: "directory" | "live";
   get: Source["get"];
+  /** Reads a URL outside the site over HTTP. */
+  external: Source["get"];
+  /**
+   * The host's `/robots.txt`, the only one crawlers read. Undefined for a directory served under a base
+   * path: the build cannot supply that file.
+   */
+  robots(): Promise<Resource | undefined>;
   sitemapUrl: string;
   /** Every URL listed by the sitemap and its shards, without ignored ones. */
   sitemap: Set<string>;
@@ -77,35 +84,42 @@ export async function readSitemap(
 ): Promise<{ urls: Set<string>; errors: { url: string; message: string }[] }> {
   const urls = new Set<string>();
   const errors: { url: string; message: string }[] = [];
-  const visited = new Set<string>();
+  // Every sitemap an index names, so that a shard listed twice is reported and a cycle ends.
+  const listed = new Set([sitemapUrl]);
+  function add(listedIn: string, kind: Sitemap["kind"], location: string): string | undefined {
+    const href = URL.canParse(location) ? new URL(location).href : undefined;
+    if (!href?.startsWith(root)) {
+      errors.push({ url: listedIn, message: `lists a URL outside ${root}: ${location}` });
+      return;
+    }
+    const seen = kind === "sitemapindex" ? listed : urls;
+    if (seen.has(href)) {
+      errors.push({ url: listedIn, message: `lists a URL twice: ${href}` });
+      return;
+    }
+    seen.add(href);
+    return kind === "sitemapindex" ? href : undefined;
+  }
   async function visit(url: string): Promise<void> {
-    if (visited.has(url)) {
-      return;
-    }
-    visited.add(url);
     const resource = await source.get(url);
-    if (resource.status !== 200) {
-      errors.push({ url, message: `sitemap answers ${describeStatus(resource)}` });
+    if (resource.status !== 200 || resource.oversized) {
+      const problem = resource.oversized ? `is over ${MAX_BODY_BYTES} bytes` : `answers ${describeStatus(resource)}`;
+      errors.push({ url, message: `sitemap ${problem}` });
       return;
     }
-    const sitemap = parseSitemap(resource.body);
+    let sitemap: Sitemap | undefined;
+    try {
+      sitemap = parseSitemap(resource.body);
+    } catch (error) {
+      errors.push({ url, message: `sitemap cannot be decompressed: ${(error as Error).message}` });
+      return;
+    }
     if (!sitemap) {
       errors.push({ url, message: "is not a sitemap or sitemap index" });
       return;
     }
-    const shards: string[] = [];
-    for (const location of sitemap.locations) {
-      const href = URL.canParse(location) ? new URL(location).href : undefined;
-      if (!href?.startsWith(root)) {
-        errors.push({ url, message: `lists a URL outside ${root}: ${location}` });
-      } else if (sitemap.kind === "sitemapindex") {
-        shards.push(href);
-      } else if (urls.has(href)) {
-        errors.push({ url, message: `lists a URL twice: ${href}` });
-      } else {
-        urls.add(href);
-      }
-    }
+    const { kind, locations } = sitemap;
+    const shards = locations.map((location) => add(url, kind, location)).filter((shard) => shard !== undefined);
     await mapConcurrent(shards, visit);
   }
   await visit(sitemapUrl);
@@ -153,10 +167,22 @@ export async function loadSite(options: SiteOptions, target: { dir: string } | {
     documents = fetched.filter((document) => document !== undefined);
   }
 
+  const hostRoot = new URL("/", root).href;
+  let robots: () => Promise<Resource | undefined>;
+  if ("url" in target) {
+    const host = liveSource(hostRoot, new URL("/", target.url).href);
+    robots = () => host.get(`${hostRoot}robots.txt`);
+  } else {
+    robots = async () => (root === hostRoot ? await source.get(`${root}robots.txt`) : undefined);
+  }
+  const external = directory ? liveSource(root, root) : source;
+
   return {
     root,
     mode: directory ? "directory" : "live",
     get: (url) => source.get(url),
+    external: (url) => external.get(url),
+    robots,
     sitemapUrl,
     sitemap,
     sitemapErrors: errors,

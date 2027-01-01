@@ -1,5 +1,8 @@
+import { lookup } from "node:dns/promises";
 import { readdir, readFile } from "node:fs/promises";
+import { BlockList, isIP, isIPv6 } from "node:net";
 import path from "node:path";
+import { MAX_BODY_BYTES } from "./parse.js";
 
 export interface Resource {
   /** 0 when the request itself failed. */
@@ -11,6 +14,10 @@ export interface Resource {
   body: Buffer;
   robotsHeader?: string;
   error?: string;
+  /** Fragment that an HTTP redirect put on the destination; it replaces the one the link had. */
+  fragment?: string;
+  /** The body is larger than `MAX_BODY_BYTES` and was not read. */
+  oversized?: boolean;
 }
 
 export interface Source {
@@ -109,9 +116,50 @@ export async function directorySource(directory: string, options: DirectoryOptio
   };
 }
 
+const privateAddresses = new BlockList();
+for (const [network, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.168.0.0", 16],
+] as const) {
+  privateAddresses.addSubnet(network, prefix, "ipv4");
+}
+for (const [network, prefix] of [
+  ["::", 127],
+  ["fc00::", 7],
+  ["fe80::", 10],
+] as const) {
+  privateAddresses.addSubnet(network, prefix, "ipv6");
+}
+
+async function isPrivate(hostname: string): Promise<boolean> {
+  const host = hostname.replace(/^\[|\]$/g, "");
+  const addresses = isIP(host) ? [host] : (await lookup(host, { all: true })).map(({ address }) => address);
+  return addresses.some((address) => privateAddresses.check(address, isIPv6(address) ? "ipv6" : "ipv4"));
+}
+
+/** Undefined when the body is larger than the audit reads. */
+async function readBody(response: Response): Promise<Buffer | undefined> {
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for await (const chunk of response.body ?? []) {
+    length += chunk.length;
+    if (length > MAX_BODY_BYTES) {
+      return;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 /**
  * Reads a running site. Requests for URLs under `root` go to `fetchRoot`, so a preview or localhost
- * server can be audited against its production canonicals.
+ * server can be audited against its production canonicals. Pages name URLs of their own, so a request
+ * that leaves the audited hosts must go to a public address.
  */
 export function liveSource(root: string, fetchRoot: string): Source {
   const cache = new Map<string, Promise<Resource>>();
@@ -119,10 +167,19 @@ export function liveSource(root: string, fetchRoot: string): Source {
   const rebase = (url: string, from: string, to: string) =>
     url.startsWith(from) || `${url}/` === from ? to + url.slice(from.length) : url;
 
+  const ownHosts = new Set([new URL(root).hostname, new URL(fetchRoot).hostname]);
+  // A redirect to the canonical origin stays on the server being audited.
+  const onFetchRoot = (url: string) => (url.startsWith(fetchRoot) ? url : rebase(url, root, fetchRoot));
+
   async function request(url: string): Promise<Resource> {
     let current = rebase(url, root, fetchRoot);
+    let fragment: string | undefined;
     try {
       for (let hops = 0; hops <= MAX_REDIRECTS; hops += 1) {
+        const { hostname } = new URL(current);
+        if (!ownHosts.has(hostname) && (await isPrivate(hostname))) {
+          return { ...notFound(url), status: 0, error: `${hostname} is a private address` };
+        }
         const response = await fetch(current, {
           redirect: "manual",
           signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -131,16 +188,26 @@ export function liveSource(root: string, fetchRoot: string): Source {
         const location = response.headers.get("location");
         if (response.status >= 300 && response.status < 400 && location) {
           await response.body?.cancel();
-          current = new URL(location, current).href;
+          const next = new URL(location, current);
+          fragment = next.hash.slice(1) || fragment;
+          next.hash = "";
+          current = onFetchRoot(next.href);
           continue;
+        }
+        const html = response.headers.get("content-type")?.toLowerCase().includes("text/html") ?? false;
+        const body = await readBody(response);
+        if (!body && html) {
+          return { ...notFound(url), status: 0, error: `page is over ${MAX_BODY_BYTES} bytes` };
         }
         return {
           status: response.status,
           url: rebase(current, fetchRoot, root),
           redirected: hops > 0,
-          html: response.headers.get("content-type")?.includes("text/html") ?? false,
-          body: Buffer.from(await response.arrayBuffer()),
+          html,
+          body: body ?? Buffer.alloc(0),
           robotsHeader: response.headers.get("x-robots-tag") ?? undefined,
+          fragment,
+          oversized: !body,
         };
       }
       return { ...notFound(url), status: 0, error: "too many redirects" };

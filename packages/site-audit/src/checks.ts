@@ -1,4 +1,4 @@
-import { type ImageInfo, parseHtml, readImage } from "./parse.js";
+import { hasNoindex, type ImageInfo, MAX_BODY_BYTES, parseHtml, readImage } from "./parse.js";
 import { type Document, describeStatus, type Finding, mapConcurrent, readSitemap, type Site } from "./site.js";
 import { liveSource, type Resource } from "./source.js";
 
@@ -22,8 +22,7 @@ type Check = (context: CheckContext) => Failure[] | Promise<Failure[]>;
 const OG_WIDTH = 1200;
 const OG_HEIGHT = 630;
 
-const isNoindex = (document: Document) =>
-  document.page.noindex || /\b(noindex|none)\b/i.test(document.robotsHeader ?? "");
+const isNoindex = (document: Document) => document.page.noindex || hasNoindex(document.robotsHeader ?? "");
 
 const isContent = (document: Document) => !document.notFoundPage && document.page.redirect === undefined;
 
@@ -86,16 +85,20 @@ const sitemapCheck: Check = async ({ site }) => {
   });
 
   // A live site cannot be listed, so its unlisted pages are the ones the listed pages link to.
-  const candidates = site.mode === "directory" ? indexable(site) : await linkedPages(site);
-  for (const { url } of candidates) {
+  if (site.mode === "live") {
+    return [...failures, ...(await unlistedLinkedPages(site))];
+  }
+  for (const { url } of indexable(site)) {
     if (!site.sitemap.has(url)) {
-      failures.push({ url, message: "is an indexable page but is not in the sitemap" });
+      failures.push({ url, message: NOT_LISTED });
     }
   }
   return failures;
 };
 
-async function linkedPages(site: Site): Promise<Document[]> {
+const NOT_LISTED = "is an indexable page but is not in the sitemap";
+
+async function unlistedLinkedPages(site: Site): Promise<Failure[]> {
   const urls = new Set<string>();
   for (const document of site.documents) {
     for (const href of document.page.links) {
@@ -105,18 +108,29 @@ async function linkedPages(site: Site): Promise<Document[]> {
       }
     }
   }
-  const pages = await mapConcurrent(urls, async (url) => {
-    const resource = await site.get(url);
-    if (resource.status !== 200 || !resource.html || resource.redirected) {
+  // Keyed by the served URL: several links may redirect to one page.
+  const failures = new Map<string, Failure>();
+  await mapConcurrent(urls, async (link) => {
+    const resource = await site.get(link);
+    const { url } = resource;
+    const inside = url.startsWith(site.root) && !url.includes("?");
+    if (resource.status !== 200 || !resource.html || !inside || site.sitemap.has(url) || site.ignored(url)) {
       return;
     }
     const page = parseHtml(resource.body.toString("utf8"));
     const document = { url, page, notFoundPage: false, robotsHeader: resource.robotsHeader };
-    // A page that names another canonical is a duplicate of it, not a missing entry.
-    const ownCanonical = page.canonicals.length === 0 || page.canonicals.includes(url);
-    return ownCanonical && isContent(document) && !isNoindex(document) ? document : undefined;
+    if (!isContent(document) || isNoindex(document)) {
+      return;
+    }
+    const canonicals = page.canonicals.map((href) => (URL.canParse(href) ? new URL(href).href : href));
+    if (canonicals.length === 0 || canonicals.includes(url)) {
+      failures.set(url, { url, message: NOT_LISTED });
+    } else if (!canonicals.some((canonical) => site.sitemap.has(canonical))) {
+      // Only a duplicate of a listed page may stay out of the sitemap.
+      failures.set(url, { url, message: `is linked and names a canonical that is not in the sitemap: ${canonicals}` });
+    }
   });
-  return pages.filter((document) => document !== undefined);
+  return [...failures.values()];
 }
 
 const canonicalCheck = perPage(({ url, page }) => {
@@ -153,12 +167,15 @@ function imageProblem(resource: Resource, maxBytes: number): string | undefined 
   if (resource.status !== 200) {
     return `answers ${describeStatus(resource)}`;
   }
+  if (resource.oversized) {
+    return `is over ${MAX_BODY_BYTES} bytes, it must be under ${maxBytes}`;
+  }
   if (resource.body.length >= maxBytes) {
     return `is ${resource.body.length} bytes, it must be under ${maxBytes}`;
   }
   const image: ImageInfo | undefined = readImage(resource.body);
   if (!image) {
-    return "is not a PNG or JPEG";
+    return "is not a complete PNG or JPEG";
   }
   if (image.width !== OG_WIDTH || image.height !== OG_HEIGHT) {
     return `is ${image.width}x${image.height}, not ${OG_WIDTH}x${OG_HEIGHT}`;
@@ -166,12 +183,11 @@ function imageProblem(resource: Resource, maxBytes: number): string | undefined 
 }
 
 const ogImageCheck: Check = async ({ site, limits }) => {
-  // A card on another host, such as a CDN, is read over HTTP in both modes.
-  const external = liveSource(site.root, site.root);
   const problems = new Map<string, Promise<string | undefined>>();
   const inspect = async (url: string) => {
-    const source = url.startsWith(site.root) ? site : external;
-    return imageProblem(await source.get(url), limits.imageMaxBytes);
+    // A card on another host, such as a CDN, is read over HTTP in both modes.
+    const read = url.startsWith(site.root) ? site.get : site.external;
+    return imageProblem(await read(url), limits.imageMaxBytes);
   };
   const results = await mapConcurrent(indexable(site), async ({ url, page }) => {
     const [image] = page.ogImages;
@@ -202,7 +218,9 @@ interface Link {
 
 /** Undefined for links the audit does not follow: other sites, `mailto:` and ignored pages. */
 function resolveLink(site: Site, document: Document, href: string): Link | undefined {
-  const base = new URL(document.page.baseHref ?? "", document.url);
+  // Browsers ignore a `<base href>` they cannot parse.
+  const { baseHref = "" } = document.page;
+  const base = URL.canParse(baseHref, document.url) ? new URL(baseHref, document.url) : new URL(document.url);
   if (!URL.canParse(href, base)) {
     return { internal: false, target: href, hash: "" };
   }
@@ -238,6 +256,8 @@ interface LinkTarget {
   problem?: string;
   /** Anchors of an HTML target. */
   ids?: Set<string>;
+  /** Fragment set by a redirect on the way to the target. */
+  fragment?: string;
 }
 
 async function inspectTarget(site: Site, url: string): Promise<LinkTarget> {
@@ -245,7 +265,7 @@ async function inspectTarget(site: Site, url: string): Promise<LinkTarget> {
   if (resource.status !== 200) {
     return { problem: `broken link (${describeStatus(resource)})` };
   }
-  return resource.html ? { ids: parseHtml(resource.body.toString("utf8")).ids } : {};
+  return resource.html ? { ids: parseHtml(resource.body.toString("utf8")).ids, fragment: resource.fragment } : {};
 }
 
 const linksCheck: Check = async ({ site }) => {
@@ -271,25 +291,34 @@ const linksCheck: Check = async ({ site }) => {
       target = inspectTarget(site, link.target);
       targets.set(link.target, target);
     }
-    const { problem, ids } = await target;
+    const { problem, ids, fragment } = await target;
     if (problem) {
       return fail(problem);
     }
-    if (ids && !hasAnchor(ids, link.hash)) {
+    if (ids && !hasAnchor(ids, fragment ?? link.hash)) {
       return fail("dead anchor");
     }
   });
   return failures.filter((failure) => failure !== undefined);
 };
 
-const noindexCheck: Check = ({ site }) =>
-  site.documents
-    .filter((document) => site.sitemap.has(document.url) && isNoindex(document))
-    .map(({ url }) => ({ url, message: "is in the sitemap but is noindex" }));
+const noindexCheck: Check = async ({ site }) => {
+  const tagged = new Set(site.documents.filter(({ page }) => page.noindex).map(({ url }) => url));
+  // Any resource in the sitemap, such as a PDF, can be kept out of the index by its header.
+  const failures = await mapConcurrent(site.sitemap, async (url) => {
+    const resource = await site.get(url);
+    const noindex = tagged.has(url) || (resource.status === 200 && hasNoindex(resource.robotsHeader ?? ""));
+    return noindex ? { url, message: "is in the sitemap but is noindex" } : undefined;
+  });
+  return failures.filter((failure) => failure !== undefined);
+};
 
 const robotsCheck: Check = async ({ site }) => {
-  const url = new URL("robots.txt", site.root).href;
-  const resource = await site.get(url);
+  const resource = await site.robots();
+  if (!resource) {
+    return [];
+  }
+  const url = new URL("/robots.txt", site.root).href;
   if (resource.status !== 200) {
     return [{ url, message: `answers ${describeStatus(resource)}` }];
   }

@@ -1,8 +1,23 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 import { main } from "../src/cli.js";
 import { type AuditOptions, audit } from "../src/index.js";
-import { BASE, build, cleanUp, type Files, jpeg, ORIGIN, page, png, ROOT, serve, site, sitemap } from "./fixtures.js";
+import {
+  BASE,
+  build,
+  cleanUp,
+  type Files,
+  jpeg,
+  ORIGIN,
+  page,
+  png,
+  ROOT,
+  type ServeOptions,
+  serve,
+  site,
+  sitemap,
+} from "./fixtures.js";
 
 const servers: (() => void)[] = [];
 
@@ -19,14 +34,14 @@ async function run(files: Files, options: AuditOptions = {}) {
   return failures.map(({ check, url, message }) => `${check}: ${url.replace(ROOT, "/")} ${message}`);
 }
 
-async function live(files: Files) {
-  const server = await serve(files);
+async function live(files: Files, served?: ServeOptions) {
+  const server = await serve(files, served);
   servers.push(server.close);
   return server.url;
 }
 
-async function runLive(files: Files, options: AuditOptions = {}) {
-  const url = await live(files);
+async function runLive(files: Files, options: AuditOptions = {}, served?: ServeOptions) {
+  const url = await live(files, served);
   const { failures } = await audit({ url, origin: ORIGIN, ...options });
   return failures.map(({ check, url: at, message }) => `${check}: ${at.replace(ROOT, "/")} ${message}`);
 }
@@ -60,6 +75,21 @@ describe("a correct site", () => {
     });
     await expect(run(files, { trailingSlash: false })).resolves.toEqual([]);
   });
+
+  it("passes for a site at the root of its host", async () => {
+    const dir = await build({
+      "index.html": page("", { canonical: `${ORIGIN}/`, image: `${ORIGIN}/card.png`, body: "<h1>Home</h1>" }),
+      "card.png": png(),
+      "robots.txt": `Sitemap: ${ORIGIN}/sitemap.xml`,
+      "sitemap.xml": sitemap([`${ORIGIN}/`]),
+    });
+    await expect(audit({ dir, origin: ORIGIN })).resolves.toEqual({ pages: 1, failures: [] });
+    await writeFile(path.join(dir, "robots.txt"), "User-agent: *");
+    const { failures } = await audit({ dir, origin: ORIGIN });
+    expect(failures).toEqual([
+      { check: "robots", url: `${ORIGIN}/robots.txt`, message: `does not list Sitemap: ${ORIGIN}/sitemap.xml` },
+    ]);
+  });
 });
 
 describe("sitemap", () => {
@@ -82,6 +112,48 @@ describe("sitemap", () => {
   it("reports a linked live page that is not listed", async () => {
     await expect(runLive(site({ "sitemap.xml": sitemap([ROOT, `${ROOT}about`]) }))).resolves.toEqual([
       "sitemap: /guide/ is an indexable page but is not in the sitemap",
+    ]);
+  });
+
+  it("reports unlisted live pages behind redirects and foreign canonicals", async () => {
+    const files = site({
+      "index.html": page("", { body: '<h1>Home</h1><a href="guide">g</a><a href="old">o</a><a href="copy">c</a>' }),
+      "about.html": page("about", { body: '<h1>About</h1><h2 id="team">Team</h2>' }),
+      "new.html": page("new"),
+      "copy.html": page("copy", { canonical: `${ROOT}original` }),
+      "sitemap.xml": sitemap([ROOT, `${ROOT}about`]),
+    });
+    const served = { redirects: { old: `${ROOT}new`, other: `${ROOT}new` } };
+    await expect(runLive(files, { disable: ["links"] }, served)).resolves.toEqual([
+      `sitemap: /copy is linked and names a canonical that is not in the sitemap: ${ROOT}original`,
+      "sitemap: /guide/ is an indexable page but is not in the sitemap",
+      "sitemap: /new is an indexable page but is not in the sitemap",
+    ]);
+  });
+
+  it("accepts a linked duplicate of a listed page", async () => {
+    const files = site({
+      "404.html": undefined,
+      "about.html": page("about", { body: '<h1>About</h1><h2 id="team">Team</h2><a href="copy">c</a>' }),
+      "copy.html": page("copy", { canonical: `${ROOT}about` }),
+    });
+    await expect(runLive(files)).resolves.toEqual([]);
+  });
+
+  it("reports a shard listed twice and an unreadable one", async () => {
+    const index = (...names: string[]) =>
+      `<sitemapindex>${names.map((name) => `<sitemap><loc>${ROOT}${name}</loc></sitemap>`).join("")}</sitemapindex>`;
+    const files = site({
+      "sitemap.xml": index("sitemap-1.xml", "sitemap-1.xml", "sitemap.xml", "broken.xml.gz", "bomb.xml.gz"),
+      "sitemap-1.xml": sitemap([ROOT, `${ROOT}guide/`, `${ROOT}about`]),
+      "broken.xml.gz": gzipSync(sitemap([ROOT])).subarray(0, 20),
+      "bomb.xml.gz": gzipSync(Buffer.alloc(50_000_001)),
+    });
+    await expect(run(files)).resolves.toEqual([
+      expect.stringMatching(/^sitemap: \/bomb.xml.gz sitemap cannot be decompressed: /),
+      expect.stringMatching(/^sitemap: \/broken.xml.gz sitemap cannot be decompressed: /),
+      `sitemap: /sitemap.xml lists a URL twice: ${ROOT}sitemap-1.xml`,
+      `sitemap: /sitemap.xml lists a URL twice: ${ROOT}sitemap.xml`,
     ]);
   });
 
@@ -146,7 +218,10 @@ describe("og-image", () => {
     ["a wrong size", png(1200, 600), "is 1200x600, not 1200x630"],
     ["a wrong JPEG size", jpeg(600, 315), "is 600x315, not 1200x630"],
     ["a heavy file", png(1200, 630, 600_000), "is 600000 bytes, it must be under 600000"],
-    ["another format", "GIF89a", "is not a PNG or JPEG"],
+    ["another format", "GIF89a", "is not a complete PNG or JPEG"],
+    ["a truncated PNG", png().subarray(0, -20), "is not a complete PNG or JPEG"],
+    ["a damaged PNG", Buffer.from(png()).fill(0xaa, 45, 50), "is not a complete PNG or JPEG"],
+    ["a truncated JPEG", jpeg().subarray(0, -20), "is not a complete PNG or JPEG"],
   ])("reports %s on every page that uses it", async (_name, card, problem) => {
     const failures = await run(site({ "card.png": card }));
     expect(failures).toHaveLength(3);
@@ -162,8 +237,17 @@ describe("og-image", () => {
 
   it("reads a card hosted elsewhere", async () => {
     const cdn = await live(site({ "card.png": png(10, 10) }));
-    await expect(run(about({ image: `${cdn}card.png` }))).resolves.toEqual([
+    await expect(runLive(about({ image: `${cdn}card.png` }))).resolves.toEqual([
       `og-image: /about og:image is 10x10, not 1200x630: ${cdn}card.png`,
+    ]);
+  });
+
+  it("does not request a private address that a page of a public site names", async () => {
+    await expect(run(about({ image: "http://127.0.0.1:1/card.png" }))).resolves.toEqual([
+      expect.stringContaining("127.0.0.1 is a private address"),
+    ]);
+    await expect(run(about({ image: "http://[::1]:1/card.png" }))).resolves.toEqual([
+      expect.stringContaining("[::1] is a private address"),
     ]);
   });
 });
@@ -203,6 +287,33 @@ describe("links", () => {
     await expect(runLive(about({ body: body(links) }))).resolves.toEqual(expected);
   });
 
+  it("ignores a base href that does not parse", async () => {
+    const files = about({ head: '<base href="http://[">', body: body('<a href="guide/">x</a><a href="none">x</a>') });
+    await expect(run(files)).resolves.toEqual(["links: /about broken link (HTTP 404): none"]);
+  });
+
+  it("checks the fragment a redirect leads to, on the audited server", async () => {
+    const files = about({
+      body: body('<a href="moved#gone">a</a><a href="lost">b</a><a href="kept#team">c</a><a href="kept#no">d</a>'),
+    });
+    const redirects = { moved: `${ROOT}about#team`, lost: "about#none", kept: `${ROOT}about` };
+    await expect(runLive(files, {}, { redirects })).resolves.toEqual([
+      "links: /about dead anchor: lost",
+      "links: /about dead anchor: kept#no",
+    ]);
+  });
+
+  it("reports a page over the size limit, and accepts a link to a large file", async () => {
+    const large = Buffer.alloc(50_000_001);
+    const files = about({ body: body('<a href="model.bin">a</a><a href="huge.html">b</a>') });
+    await expect(runLive({ ...files, "model.bin": large, "huge.html": large })).resolves.toEqual([
+      "links: /about broken link (request failed (page is over 50000000 bytes)): huge.html",
+    ]);
+    await expect(runLive({ ...files, "card.png": large, "model.bin": "", "huge.html": "" })).resolves.toContain(
+      `og-image: /about og:image is over 50000000 bytes, it must be under 600000: ${ROOT}card.png`,
+    );
+  });
+
   it("checks links on the 404 page", async () => {
     await expect(run(site({ "404.html": '<a href="/docs/gone">x</a>' }))).resolves.toEqual([
       "links: /404 broken link (HTTP 404): /docs/gone",
@@ -234,11 +345,37 @@ describe("noindex and robots", () => {
     await expect(run(files)).resolves.toEqual([]);
   });
 
-  it("reports robots.txt without the sitemap", async () => {
-    await expect(run(site({ "robots.txt": "User-agent: *" }))).resolves.toEqual([
-      `robots: /robots.txt does not list Sitemap: ${ROOT}sitemap.xml`,
+  it("reads X-Robots-Tag of any listed resource", async () => {
+    const files = site({ "sitemap.xml": sitemap([ROOT, `${ROOT}guide/`, `${ROOT}about`, `${ROOT}card.png`]) });
+    const tag = (value: string) => ({ headers: { "card.png": { "x-robots-tag": value } } });
+    await expect(runLive(files, {}, tag("otherbot: noindex, nofollow"))).resolves.toEqual([
+      "noindex: /card.png is in the sitemap but is noindex",
     ]);
-    await expect(run(site({ "robots.txt": undefined }))).resolves.toEqual(["robots: /robots.txt answers HTTP 404"]);
+    await expect(runLive(files, {}, tag("max-image-preview:none, max-snippet: 0"))).resolves.toEqual([]);
+  });
+
+  it("reads robots meta tags of search crawlers", async () => {
+    const files = about({ head: '<meta name="bingbot" content="none">' });
+    await expect(run(files)).resolves.toEqual(["noindex: /about is in the sitemap but is noindex"]);
+  });
+
+  it("reads HTML whatever the case of its content type", async () => {
+    const files = about({ body: '<h2 id="team">Team</h2>' });
+    const headers = { "about.html": { "content-type": "Text/HTML; Charset=UTF-8" } };
+    await expect(runLive(files, {}, { headers })).resolves.toEqual(["h1: /about has 0 h1 elements"]);
+  });
+
+  it("reports robots.txt without the sitemap", async () => {
+    await expect(runLive(site(), {}, { robots: "User-agent: *" })).resolves.toEqual([
+      `robots: ${ORIGIN}/robots.txt does not list Sitemap: ${ROOT}sitemap.xml`,
+    ]);
+    await expect(runLive(site(), {}, { robots: "" })).resolves.toEqual([
+      `robots: ${ORIGIN}/robots.txt answers HTTP 404`,
+    ]);
+  });
+
+  it("leaves robots.txt to the host for a build under a base path", async () => {
+    await expect(run(site({ "robots.txt": undefined }))).resolves.toEqual([]);
   });
 });
 
@@ -284,8 +421,8 @@ describe("preflight", () => {
 
 describe("configuration", () => {
   it("skips ignored pages and disabled checks", async () => {
-    const files = site({ "google123.html": "google-site-verification", "robots.txt": "" });
-    await expect(run(files, { ignore: ["google*"], disable: ["robots"] })).resolves.toEqual([]);
+    const files = site({ "google123.html": "google-site-verification", "card.png": "" });
+    await expect(run(files, { ignore: ["google*"], disable: ["og-image"] })).resolves.toEqual([]);
   });
 
   it("rejects unknown names", async () => {
@@ -305,6 +442,16 @@ describe("configuration", () => {
       },
     ];
     await expect(run(site(), { checks })).resolves.toEqual(["count: / 4 pages", "broken: / check threw: boom"]);
+  });
+
+  it("escapes control characters that a page puts in a failure", async () => {
+    const dir = await build(about({ body: '<h1>About</h1><p id="team"></p><a href="x&#10;y&#27;[2J">x</a>' }));
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    await expect(main([dir, "--origin", ORIGIN, "--base", BASE])).resolves.toBe(1);
+    expect(stderr).toHaveBeenLastCalledWith(
+      `links: ${ROOT}about broken link (HTTP 404): x\\u000ay\\u001b[2J\n1 failure(s) on 4 pages\n`,
+    );
+    vi.restoreAllMocks();
   });
 
   it("reads a config file with its checks module, and sets the exit code", async () => {
