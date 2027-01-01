@@ -18,7 +18,7 @@ async function inDirectory(
   files: Record<string, unknown>,
   run: (exec: (...args: string[]) => ReturnType<typeof execa>, directory: string) => Promise<void>,
 ) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "openapi #?% "));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "openapi #% "));
   try {
     for (const [name, content] of Object.entries(files)) {
       fs.writeFileSync(path.join(directory, name), JSON.stringify(content));
@@ -90,7 +90,7 @@ describe("CLI", () => {
 
   test("warns that --content-never does nothing and documents --generate-path-params", async () => {
     await inDirectory({ "spec.json": spec }, async (exec) => {
-      const result = await exec("spec.json", "--content-never");
+      const result = await exec("--content-never", "spec.json", "-o", "types.ts");
       expect(result.exitCode).toBe(0);
       expect(result.stderr).toContain("--content-never has no effect");
       expect((await exec("--help")).stdout).toContain("--generate-path-params");

@@ -77,6 +77,8 @@ const BOOLEAN_FLAGS = [
   "binaryAsBlob",
   "check",
   "conditionalEnums",
+  // has no effect; stays boolean so that it does not consume the input path
+  "contentNever",
   "dedupeEnums",
   "defaultNonNullable",
   "emptyObjectsUnknown",
@@ -107,20 +109,7 @@ const flags = parser(args, {
   },
 });
 
-const knownFlags = new Set([
-  "_",
-  "version",
-  "output",
-  "redocly",
-  "o",
-  "c",
-  "t",
-  // accepted so that existing scripts keep running
-  "contentNever",
-  "content-never",
-  ...BOOLEAN_FLAGS,
-  ...BOOLEAN_ALIASES,
-]);
+const knownFlags = new Set(["_", "version", "output", "redocly", "o", "c", "t", ...BOOLEAN_FLAGS, ...BOOLEAN_ALIASES]);
 for (const flag of Object.keys(flags)) {
   if (!knownFlags.has(flag)) {
     errorAndExit(`Unknown option: ${flag}`);
