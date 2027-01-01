@@ -90,6 +90,18 @@ describe("checkBiomeConfig", () => {
     ]);
   });
 
+  test("reports the preset a nested config inherits from a shared package", () => {
+    const files = {
+      "node_modules/shared/package.json": config({ name: "shared", exports: { ".": "./biome.json" } }),
+      "node_modules/shared/biome.json": config({ linter: { rules: { preset: "recommended" } } }),
+      "biome.json": config(all),
+      "apps/web/biome.json": config({ root: false, extends: ["shared"] }),
+    };
+    expect(messages(files)).toEqual([
+      "undeclared-exception: preset is weakened for apps/web/** without a declared exception",
+    ]);
+  });
+
   test("checks the required preset and domains of a block", () => {
     const includes = ["lib/**"];
     const require = [{ includes, preset: "all" as const, domains: ["react"] }];

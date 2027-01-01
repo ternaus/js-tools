@@ -40,12 +40,16 @@ export interface RepoChecksConfig {
 
 export const CONFIG_FILE = "repo-checks.json";
 
-const KEYS: Record<string, readonly string[]> = {
-  "": ["$schema", "suppressions", "biome"],
-  suppressions: ["idPattern", "forbid", "ignore"],
-  biome: ["exceptions", "require"],
-  "biome.exceptions": ["rules", "reason", "includes"],
-  "biome.require": ["includes", "preset", "domains"],
+type Shape = "string" | readonly [Shape] | { readonly [key: string]: Shape };
+
+const STRINGS = ["string"] as const;
+const SHAPE: Shape = {
+  $schema: "string",
+  suppressions: { idPattern: "string", forbid: STRINGS, ignore: STRINGS },
+  biome: {
+    exceptions: [{ rules: STRINGS, reason: "string", includes: STRINGS }],
+    require: [{ includes: STRINGS, preset: "string", domains: STRINGS }],
+  },
 };
 
 export function parseJsonc(file: string): unknown {
@@ -58,23 +62,29 @@ export function parseJsonc(file: string): unknown {
   return value;
 }
 
-// A misspelled option would otherwise silently relax a check.
-function rejectUnknownKeys(value: unknown, section: string, file: string): void {
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      rejectUnknownKeys(item, section, file);
+// A misspelled or misplaced option would otherwise silently relax a check.
+function validate(value: unknown, shape: Shape, name: string, file: string): void {
+  const fail = (expected: string): never => {
+    throw new Error(`${file}: ${name || "the configuration"} must be ${expected}`);
+  };
+  if (shape === "string") {
+    if (typeof value !== "string") {
+      fail("a string");
     }
-    return;
-  }
-  const allowed = KEYS[section];
-  if (!(allowed && value && typeof value === "object")) {
-    return;
-  }
-  for (const [key, child] of Object.entries(value)) {
-    if (!allowed.includes(key)) {
-      throw new Error(`${file}: unknown option ${section ? `${section}.` : ""}${key}`);
+  } else if (Array.isArray(shape)) {
+    for (const item of Array.isArray(value) ? value : fail("an array")) {
+      validate(item, shape[0], name, file);
     }
-    rejectUnknownKeys(child, section ? `${section}.${key}` : key, file);
+  } else {
+    const entries = value && typeof value === "object" && !Array.isArray(value) ? value : fail("an object");
+    for (const [key, child] of Object.entries(entries)) {
+      const option = name ? `${name}.${key}` : key;
+      const expected = (shape as Record<string, Shape>)[key];
+      if (!(Object.hasOwn(shape, key) && expected)) {
+        throw new Error(`${file}: unknown option ${option}`);
+      }
+      validate(child, expected, option, file);
+    }
   }
 }
 
@@ -85,6 +95,10 @@ export function loadConfig(root: string, file?: string): RepoChecksConfig {
     return {};
   }
   const config = parseJsonc(configPath);
-  rejectUnknownKeys(config, "", configPath);
+  validate(config, SHAPE, "", configPath);
+  const { biome } = config as RepoChecksConfig;
+  if (biome?.exceptions?.some((exception) => !exception.rules)) {
+    throw new Error(`${configPath}: every biome.exceptions entry needs rules`);
+  }
   return config as RepoChecksConfig;
 }

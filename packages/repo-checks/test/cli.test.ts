@@ -35,6 +35,16 @@ describe("repo-checks CLI", () => {
     expect(result.stderr).toContain("unknown option suppressions.forbidden");
   });
 
+  test.each([
+    ['{ "suppressions": [{ "forbid": ["**"] }] }', "suppressions must be an object"],
+    ['{ "suppressions": { "forbid": "**" } }', "suppressions.forbid must be an array"],
+    ['{ "biome": { "exceptions": [{ "reason": "why" }] } }', "every biome.exceptions entry needs rules"],
+  ])("rejects the misshapen configuration %s", (source, message) => {
+    const result = run(["--root", repository({ ...files, "repo-checks.json": source })]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain(message);
+  });
+
   test("rejects an unknown check", () => {
     expect(run(["lint"]).status).toBe(2);
   });

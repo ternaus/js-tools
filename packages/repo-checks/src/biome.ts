@@ -27,6 +27,8 @@ interface BiomeConfig {
 interface Block {
   file: string;
   includes: string[] | undefined;
+  /** The preset of an override; the preset of a config as a whole is judged after its `extends`. */
+  override?: boolean;
   linter: Linter;
 }
 
@@ -121,7 +123,7 @@ function load(root: string, configPath: string, scope: string, seen = new Set<st
   }
   for (const override of config.overrides ?? []) {
     if (override.linter) {
-      loaded.blocks.push({ file, includes: scoped(override.includes ?? []), linter: override.linter });
+      loaded.blocks.push({ file, includes: scoped(override.includes ?? []), override: true, linter: override.linter });
     }
   }
   return loaded;
@@ -166,21 +168,28 @@ export function checkBiomeConfig(root: string, { exceptions = [], require = [] }
   }
   const main = load(directory, path.join(directory, rootConfig), "");
   const loaded = [main];
+  const weakened: (Pick<Block, "file" | "includes"> & { rule: string })[] = [];
+  if (main.preset !== "all") {
+    weakened.push({ file: rootConfig, includes: undefined, rule: "preset" });
+  }
   // Biome treats a nested file as a project config only when it declares that it is not a root.
   for (const file of configs.filter((candidate) => candidate.includes("/"))) {
     const config = parseJsonc(path.join(directory, file)) as BiomeConfig;
     if (config.root === false || config.extends === "//") {
-      loaded.push(load(directory, path.join(directory, file), `${path.posix.dirname(file)}/`));
+      const scope = `${path.posix.dirname(file)}/`;
+      const nested = load(directory, path.join(directory, file), scope);
+      loaded.push(nested);
+      // Without a preset of its own, a nested config keeps the root's.
+      if (nested.preset && nested.preset !== "all") {
+        weakened.push({ file, includes: [`${scope}**`], rule: "preset" });
+      }
     }
   }
   const blocks = loaded.flatMap((item) => item.blocks);
-  const weakened = blocks.flatMap((block) => {
-    const preset = block.includes ? presetOf(block.linter.rules) : undefined;
-    const rules = [...(preset && preset !== "all" ? ["preset"] : []), ...weakenings(block.linter)];
-    return rules.map((rule) => ({ ...block, rule }));
-  });
-  if (main.preset !== "all") {
-    weakened.push({ file: rootConfig, includes: undefined, linter: {}, rule: "preset" });
+  for (const { file, includes, override, linter } of blocks) {
+    const preset = override ? presetOf(linter.rules) : undefined;
+    const rules = [...(preset && preset !== "all" ? ["preset"] : []), ...weakenings(linter)];
+    weakened.push(...rules.map((rule) => ({ file, includes, rule })));
   }
 
   const used = new Set<string>();
