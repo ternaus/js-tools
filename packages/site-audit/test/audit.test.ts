@@ -312,7 +312,8 @@ describe("links", () => {
     await expect(runLive({ ...files, "card.png": large, "model.bin": "", "huge.html": "" })).resolves.toContain(
       `og-image: /about og:image is over 50000000 bytes, it must be under 600000: ${ROOT}card.png`,
     );
-  });
+    // Two audits that each move 50 MB take longer than the default on Windows runners.
+  }, 30_000);
 
   it("checks links on the 404 page", async () => {
     await expect(run(site({ "404.html": '<a href="/docs/gone">x</a>' }))).resolves.toEqual([

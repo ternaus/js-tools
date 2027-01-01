@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -131,9 +131,8 @@ export interface ServeOptions {
 
 /** Serves `files` under the base path; `about` answers with `about.html`, and `guide` redirects to `guide/`. */
 export async function serve(files: Files, options: ServeOptions = {}): Promise<{ url: string; close: () => void }> {
-  const directory = await build(files);
   const { robots = `Sitemap: ${ROOT}sitemap.xml`, redirects = {}, headers = {} } = options;
-  const server = createServer(async (request, response) => {
+  const server = createServer((request, response) => {
     const { pathname } = new URL(request.url ?? "/", ORIGIN);
     if (pathname === "/robots.txt" && robots) {
       response.writeHead(200).end(robots);
@@ -152,7 +151,7 @@ export async function serve(files: Files, options: ServeOptions = {}): Promise<{
     }
     const type = name.endsWith(".html") ? "text/html" : "application/octet-stream";
     response.writeHead(200, { "content-type": type, ...headers[name] });
-    response.end(await readFile(path.join(directory, name)));
+    response.end(files[name]);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
