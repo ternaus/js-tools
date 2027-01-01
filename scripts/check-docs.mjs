@@ -56,8 +56,12 @@ for (const [route, html] of pages) {
   }
   for (const [, href] of html.matchAll(/<a\s[^>]*?href="([^"]*#[^"]+)"/g)) {
     const target = new URL(href.replaceAll("&amp;", "&"), origin + route);
-    const targetIds = ids.get(target.pathname.replace(/\.html$/, ""));
-    if (target.origin === origin && targetIds && !targetIds.has(decodeURIComponent(target.hash.slice(1)))) {
+    if (target.origin !== origin || !target.pathname.startsWith(base)) {
+      continue;
+    }
+    // A section index is also reachable without its slash and as index.html.
+    const path = target.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+    if (!(ids.get(path) ?? ids.get(`${path}/`))?.has(decodeURIComponent(target.hash.slice(1)))) {
       errors.push(`${route}: dead anchor ${href}`);
     }
   }
