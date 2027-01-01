@@ -16,7 +16,7 @@ const ruleTester = new RuleTester({
 // Long enough to exhaust the call stack if each link were followed recursively.
 // `var`, because the parser checks each `const` against every earlier one, which is quadratic at this length.
 function aliasChain(first, link) {
-  const links = Array.from({ length: 20_000 }, (_, index) => `var a${index + 1} = ${link(`a${index}`)};`);
+  const links = Array.from({ length: 10_000 }, (_, index) => `var a${index + 1} = ${link(`a${index}`)};`);
   return `import { createContext } from 'react'; const Context = createContext(null); var a0 = ${first}; ${links.join(' ')} function App() { return <Context value={a10000} />; }`;
 }
 
