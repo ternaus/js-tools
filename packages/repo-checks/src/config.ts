@@ -23,8 +23,10 @@ export interface BiomeException {
 export interface BiomeRequirement {
   /** Selects the override with exactly these `includes`. Omit for the top-level config. */
   includes?: string[];
+  /** Entries the config's `extends` must name. Applies to a config file, not to an override. */
+  extends?: string[];
   preset?: "all";
-  /** Domains that the selected block must set to `all`. */
+  /** Domains that must be `all` in the selected block, its own or inherited from `extends`. */
   domains?: string[];
 }
 
@@ -48,7 +50,7 @@ const SHAPE: Shape = {
   suppressions: { idPattern: "string", forbid: STRINGS, ignore: STRINGS },
   biome: {
     exceptions: [{ rules: STRINGS, reason: "string", includes: STRINGS }],
-    require: [{ includes: STRINGS, preset: "string", domains: STRINGS }],
+    require: [{ includes: STRINGS, extends: STRINGS, preset: "string", domains: STRINGS }],
   },
 };
 

@@ -22,7 +22,7 @@
     "format:check": "biome check --linter-enabled=false .",
     "typecheck": "tsc --project tsconfig.tools.json && turbo run typecheck --filter=@ternaus/* && pnpm --filter @example/openapi-fetch-nextjs run check && pnpm --filter @example/js-tools-docs run typecheck",
     "check:repo": "turbo run build --filter=@ternaus/repo-checks && node packages/repo-checks/dist/cli.js",
-    "check:contracts": "node scripts/generate-read-write-types.mjs --check && pnpm --filter @ternaus/eslint-plugin-react run check:citation && pnpm --filter @ternaus/eslint-plugin-react run check:rule-documentation && pnpm run check:repo && pnpm --filter @ternaus/eslint-plugin-react run check:eslint-residual",
+    "check:contracts": "node scripts/generate-read-write-types.mjs --check && pnpm --filter @ternaus/eslint-plugin-react run check:citation && pnpm --filter @ternaus/eslint-plugin-react run check:rule-documentation && pnpm run check:repo && pnpm --filter @ternaus/eslint-plugin-react run check:eslint-residual && pnpm --filter @ternaus/biome-config run check:generated && pnpm --filter @ternaus/eslint-config run check:biome-owned",
     "generate:read-write-types": "node scripts/generate-read-write-types.mjs",
     "audit": "pnpm audit --audit-level high"
   },
@@ -32,6 +32,8 @@
     "@changesets/cli": "3.2.0",
     "@playwright/test": "1.66.1",
     "@size-limit/preset-small-lib": "14.3.0",
+    "@ternaus/biome-config": "workspace:^",
+    "@ternaus/eslint-config": "workspace:^",
     "@types/node": "26.6.12",
     "@vitejs/plugin-react": "6.4.0",
     "eslint": "10.17.0",

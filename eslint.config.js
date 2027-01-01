@@ -1,3 +1,4 @@
+import { finalize } from "@ternaus/eslint-config";
 import eslintPlugin from "eslint-plugin-eslint-plugin";
 import node from "eslint-plugin-n";
 import globals from "globals";
@@ -6,7 +7,8 @@ const packageFiles = ["packages/eslint-plugin-react/**/*.{js,mjs}"];
 const ruleFiles = ["packages/eslint-plugin-react/lib/rules/**/*.js"];
 const testFiles = ["packages/eslint-plugin-react/tests/**/*.js"];
 
-export default [
+// finalize() switches off what Biome reports and turns warnings into errors.
+export default finalize(
   {
     ignores: ["**/coverage/**", "**/node_modules/**", "**/dist/**", "packages/eslint-plugin-react/tests/fixtures/**"],
   },
@@ -58,4 +60,4 @@ export default [
       "n/no-unpublished-require": "off",
     },
   },
-];
+);

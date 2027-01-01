@@ -45,8 +45,8 @@ The checks read files that git tracks or would add, so ignored build output is s
       { "rules": ["style/noDefaultExport"], "reason": "Next.js pages export a default." },
       { "rules": ["suspicious/noConsole"], "reason": "Scripts print to the terminal.", "includes": ["scripts/**"] }
     ],
-    // Blocks that must state these settings themselves.
-    "require": [{ "includes": ["packages/core/**"], "preset": "all", "domains": ["react"] }]
+    // Settings a config or override must keep. `includes` of a nested config is ["<its directory>/**"].
+    "require": [{ "includes": ["packages/core/**"], "extends": ["@ternaus/biome-config/biome"], "domains": ["react"] }]
   }
 }
 ```
@@ -62,7 +62,7 @@ Script, CSS, JSON and JSONC files are scanned. A directive counts when it starts
 
 ## Biome exceptions
 
-The check reads `biome.json` or `biome.jsonc` in the root, nested project configs (`"root": false`), and the local files they extend. A shared package named in `extends` is the accepted baseline: its preset is inherited and the rules it switches off need no declaration.
+The check reads `biome.json` or `biome.jsonc` in the root, nested project configs (`"root": false`), and the local files they extend. A shared package named in `extends` is the accepted baseline: its preset and domains are inherited, it is resolved as Node does from the config's directory, and the rules it switches off need no declaration. A `require` entry judges the resulting `preset` and `domains`; its `extends` asserts that the config still names that baseline.
 
 | Weakening                              | Name in `rules`             |
 | -------------------------------------- | --------------------------- |
@@ -71,7 +71,7 @@ The check reads `biome.json` or `biome.jsonc` in the root, nested project config
 | A domain set to anything but `all`     | `domains/<domain>`          |
 | `linter.enabled: false`                | `linter`                    |
 
-An exception without `includes` applies everywhere. With `includes`, it applies to overrides whose `includes` are all in that list. An exception that no longer matches anything is reported.
+An exception without `includes` applies everywhere. With `includes`, it applies to overrides whose `includes` are all in that list. An exception that no longer matches anything, or repeats another, is reported.
 
 Not checked: `warn` severities (run Biome with `--error-on-warnings`), rule options, and files excluded through `files.includes` or `linter.includes`.
 

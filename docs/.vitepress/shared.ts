@@ -79,6 +79,8 @@ const shared: UserConfig<DefaultTheme.Config> = {
           "eslint-plugin-react",
           "site-audit",
           "repo-checks",
+          "biome-config",
+          "eslint-config",
         ].includes(part),
       );
     const language = route.startsWith("ja/") ? "日本語" : route.startsWith("zh/") ? "简体中文" : "";
