@@ -11,8 +11,20 @@ export function randomID() {
   return lastID.toString(36);
 }
 
+const METHODS = ["GET", "PUT", "POST", "DELETE", "OPTIONS", "HEAD", "PATCH", "TRACE", "QUERY"];
 const URL_SCHEME = /^[a-z][a-z\d+.-]*:/i;
 const RELATIVE_ORIGIN = "http://relative.invalid";
+const DOT_SEGMENT_RE = /^(?:\.|%2e){1,2}$/i;
+
+/** Binary and stream bodies that native fetch sends as they are. */
+function isRawBody(body) {
+  return (
+    body instanceof Blob ||
+    body instanceof ArrayBuffer ||
+    ArrayBuffer.isView(body) ||
+    typeof body?.getReader === "function"
+  );
+}
 
 /**
  * The URL to give `relativeFetch`: the original relative string while the request still has the placeholder
@@ -117,8 +129,14 @@ export default function createClient(clientOptions) {
             // Content-Type at lowest priority and preserves explicit null deletions.
             mergeHeaders(baseHeaders, headers, params.header),
           );
+    // fetch derives the Content-Type of these from the body itself, or sends none
+    const hasOwnContentType =
+      serializedBody instanceof FormData ||
+      serializedBody instanceof Blob ||
+      serializedBody instanceof URLSearchParams ||
+      (serializedBody === body && isRawBody(body));
     const finalHeaders = mergeHeaders(
-      serializedBody === undefined || serializedBody instanceof FormData || serializedBody instanceof Blob
+      serializedBody === undefined || hasOwnContentType
         ? {}
         : {
             "Content-Type": "application/json",
@@ -297,39 +315,12 @@ export default function createClient(clientOptions) {
     return { error, response };
   }
 
-  return {
+  const client = {
     get baseUrl() {
       return baseUrl;
     },
     request(method, url, init) {
       return coreFetch(url, { ...init, method: method.toUpperCase() });
-    },
-    GET(url, init) {
-      return coreFetch(url, { ...init, method: "GET" });
-    },
-    PUT(url, init) {
-      return coreFetch(url, { ...init, method: "PUT" });
-    },
-    POST(url, init) {
-      return coreFetch(url, { ...init, method: "POST" });
-    },
-    DELETE(url, init) {
-      return coreFetch(url, { ...init, method: "DELETE" });
-    },
-    OPTIONS(url, init) {
-      return coreFetch(url, { ...init, method: "OPTIONS" });
-    },
-    HEAD(url, init) {
-      return coreFetch(url, { ...init, method: "HEAD" });
-    },
-    PATCH(url, init) {
-      return coreFetch(url, { ...init, method: "PATCH" });
-    },
-    TRACE(url, init) {
-      return coreFetch(url, { ...init, method: "TRACE" });
-    },
-    QUERY(url, init) {
-      return coreFetch(url, { ...init, method: "QUERY" });
     },
     use(...middleware) {
       for (const m of middleware) {
@@ -351,41 +342,18 @@ export default function createClient(clientOptions) {
       }
     },
   };
+  for (const method of METHODS) {
+    client[method] = (url, init) => coreFetch(url, { ...init, method });
+  }
+  return client;
 }
 
 class PathCallForwarder {
   constructor(client, url) {
-    this.client = client;
-    this.url = url;
+    for (const method of METHODS) {
+      this[method] = (init) => client[method](url, init);
+    }
   }
-
-  GET = (init) => {
-    return this.client.GET(this.url, init);
-  };
-  PUT = (init) => {
-    return this.client.PUT(this.url, init);
-  };
-  POST = (init) => {
-    return this.client.POST(this.url, init);
-  };
-  DELETE = (init) => {
-    return this.client.DELETE(this.url, init);
-  };
-  OPTIONS = (init) => {
-    return this.client.OPTIONS(this.url, init);
-  };
-  HEAD = (init) => {
-    return this.client.HEAD(this.url, init);
-  };
-  PATCH = (init) => {
-    return this.client.PATCH(this.url, init);
-  };
-  TRACE = (init) => {
-    return this.client.TRACE(this.url, init);
-  };
-  QUERY = (init) => {
-    return this.client.QUERY(this.url, init);
-  };
 }
 
 /**
@@ -450,6 +418,11 @@ export function serializeObjectParam(name, value, options) {
   if (!value || typeof value !== "object") {
     return "";
   }
+  // RFC 6570: null and undefined members, and objects without other members, serialize to nothing
+  const keys = Object.keys(value).filter((k) => value[k] != null);
+  if (!keys.length) {
+    return "";
+  }
   const values = [];
   const joiner =
     {
@@ -460,7 +433,7 @@ export function serializeObjectParam(name, value, options) {
 
   // explode: false
   if (options.style !== "deepObject" && options.explode === false) {
-    for (const k in value) {
+    for (const k of keys) {
       values.push(
         encodeParamName(k, options),
         options.allowReserved === true ? value[k] : encodeURIComponent(value[k]),
@@ -484,7 +457,7 @@ export function serializeObjectParam(name, value, options) {
   }
 
   // explode: true
-  for (const k in value) {
+  for (const k of keys) {
     const finalName = options.style === "deepObject" ? `${name}[${k}]` : k;
     values.push(serializePrimitiveParam(finalName, value[k], options));
   }
@@ -500,11 +473,15 @@ export function serializeArrayParam(name, value, options) {
   if (!Array.isArray(value)) {
     return "";
   }
+  const items = value.filter((v) => v != null);
+  if (!items.length) {
+    return "";
+  }
 
   // explode: false
   if (options.explode === false) {
     const joiner = { form: ",", spaceDelimited: "%20", pipeDelimited: "|" }[options.style] || ","; // note: for arrays, joiners vary wildly based on style + explode behavior
-    const final = (options.allowReserved === true ? value : value.map((v) => encodeURIComponent(v))).join(joiner);
+    const final = (options.allowReserved === true ? items : items.map((v) => encodeURIComponent(v))).join(joiner);
     switch (options.style) {
       case "simple": {
         return final;
@@ -524,7 +501,7 @@ export function serializeArrayParam(name, value, options) {
   // explode: true
   const joiner = { simple: ",", label: ".", matrix: ";" }[options.style] || "&";
   const values = [];
-  for (const v of value) {
+  for (const v of items) {
     if (options.style === "simple" || options.style === "label") {
       values.push(options.allowReserved === true ? v : encodeURIComponent(v));
     } else {
@@ -550,9 +527,6 @@ export function createQuerySerializer(options) {
           continue;
         }
         if (Array.isArray(value)) {
-          if (value.length === 0) {
-            continue;
-          }
           search.push(
             serializeArrayParam(name, value, {
               style: "form",
@@ -579,7 +553,7 @@ export function createQuerySerializer(options) {
         search.push(serializePrimitiveParam(name, value, { ...options, encodeNames: true }));
       }
     }
-    return search.join("&");
+    return search.filter(Boolean).join("&");
   };
 }
 
@@ -623,7 +597,9 @@ export function defaultPathSerializer(pathname, pathParams) {
     }
     nextURL = nextURL.replace(match, style === "label" ? `.${encodeURIComponent(value)}` : encodeURIComponent(value));
   }
-  if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(nextURL)) {
+  // only segments that parameters filled in: `pathname` also carries the baseUrl, which may be `./api` or `../api`
+  const template = pathname.split("/");
+  if (nextURL.split("/").some((segment, i) => segment !== template[i] && DOT_SEGMENT_RE.test(segment))) {
     throw new Error("Invalid path dot segment.");
   }
   return nextURL;
@@ -634,7 +610,7 @@ export function defaultPathSerializer(pathname, pathParams) {
  * @type {import("./index.js").defaultBodySerializer}
  */
 export function defaultBodySerializer(body, headers) {
-  if (body instanceof FormData || body instanceof Blob) {
+  if (body instanceof FormData || isRawBody(body)) {
     return body;
   }
   if (headers) {
@@ -644,13 +620,33 @@ export function defaultBodySerializer(body, headers) {
         : (headers["Content-Type"] ?? headers["content-type"]);
     const mediaType = contentType?.split(";")[0].trim().toLowerCase();
     if (mediaType === "application/x-www-form-urlencoded") {
-      return new URLSearchParams(body).toString();
+      return serializeFormBody(body);
     }
     if (typeof body === "string" && mediaType?.startsWith("text/")) {
       return body;
     }
   }
-  return JSON.stringify(body);
+  return body instanceof URLSearchParams ? body : JSON.stringify(body);
+}
+
+/**
+ * OpenAPI form defaults: null and undefined fields are omitted, arrays repeat the field, objects are JSON.
+ */
+function serializeFormBody(body) {
+  // strings, URLSearchParams and `[name, value]` pairs are already form fields
+  const fields =
+    typeof body !== "object" || body?.[Symbol.iterator]
+      ? body
+      : Object.entries(body ?? {}).flatMap(([name, value]) =>
+          [value]
+            .flat()
+            .filter((item) => item != null)
+            .map((item) => {
+              const json = item.toJSON?.() ?? item;
+              return [name, typeof json === "object" ? JSON.stringify(json) : json];
+            }),
+        );
+  return String(new URLSearchParams(fields));
 }
 
 /**
@@ -690,8 +686,15 @@ export function mergeHeaders(...allHeaders) {
     if (!h || typeof h !== "object") {
       continue;
     }
-    const iterator = h instanceof Headers ? h.entries() : Object.entries(h);
-    for (const [k, v] of iterator) {
+    // a list may repeat a name: it replaces the earlier sources, then keeps every value
+    const isList = h instanceof Headers || Array.isArray(h);
+    const entries = isList ? [...new Headers(h)] : Object.entries(h);
+    if (isList) {
+      for (const [k] of entries) {
+        finalHeaders.delete(k);
+      }
+    }
+    for (const [k, v] of entries) {
       if (v === null) {
         finalHeaders.delete(k);
       } else if (Array.isArray(v)) {
@@ -699,7 +702,7 @@ export function mergeHeaders(...allHeaders) {
           finalHeaders.append(k, v2);
         }
       } else if (v !== undefined) {
-        finalHeaders.set(k, v);
+        finalHeaders[isList ? "append" : "set"](k, v);
       }
     }
   }

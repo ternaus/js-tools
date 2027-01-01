@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { styleText } from "node:util";
 import { findConfig, loadConfig } from "@redocly/openapi-core";
 import { kebabCase } from "change-case";
@@ -32,6 +33,7 @@ Options
   --default-non-nullable     Set to \`false\` to ignore default values when generating non-nullable types
   --properties-required-by-default
                              Treat schema objects as if \`required\` is set to all properties by default
+  --generate-path-params     Generate path parameters for all paths where they are undefined by schema
   --array-length             Generate tuples using array minItems / maxItems
   --path-params-as-types     Convert paths to template literal types
   --alphabetize              Sort object keys alphabetically
@@ -47,7 +49,9 @@ Options
 
 const OUTPUT_FILE = "FILE";
 const OUTPUT_STDOUT = "STDOUT";
-const CWD = new URL(`file://${process.cwd()}/`);
+const CWD = pathToFileURL(`${process.cwd()}/`);
+// two characters or more, so that Windows drive letters stay paths
+const URL_SCHEME = /^[a-z][a-z\d+.-]+:/i;
 const REDOC_CONFIG_KEY = "x-openapi-ts";
 
 const timeStart = performance.now();
@@ -61,6 +65,10 @@ if (args.includes("--root-types-keep-casing") && !args.includes("--root-types"))
   // biome-ignore lint/suspicious/noConsole: this is a CLI
   console.warn("--root-types-keep-casing has no effect without --root-types flag");
 }
+if (args.includes("--content-never")) {
+  // biome-ignore lint/suspicious/noConsole: this is a CLI
+  console.warn("--content-never has no effect");
+}
 
 const BOOLEAN_FLAGS = [
   "additionalProperties",
@@ -69,7 +77,6 @@ const BOOLEAN_FLAGS = [
   "binaryAsBlob",
   "check",
   "conditionalEnums",
-  "contentNever",
   "dedupeEnums",
   "defaultNonNullable",
   "emptyObjectsUnknown",
@@ -100,7 +107,20 @@ const flags = parser(args, {
   },
 });
 
-const knownFlags = new Set(["_", "version", "output", "redocly", "o", "c", "t", ...BOOLEAN_FLAGS, ...BOOLEAN_ALIASES]);
+const knownFlags = new Set([
+  "_",
+  "version",
+  "output",
+  "redocly",
+  "o",
+  "c",
+  "t",
+  // accepted so that existing scripts keep running
+  "contentNever",
+  "content-never",
+  ...BOOLEAN_FLAGS,
+  ...BOOLEAN_ALIASES,
+]);
 for (const flag of Object.keys(flags)) {
   if (!knownFlags.has(flag)) {
     errorAndExit(`Unknown option: ${flag}`);
@@ -108,32 +128,36 @@ for (const flag of Object.keys(flags)) {
 }
 
 /**
- * Normalize the output path into a file URL.
- * @param {string} output - The output path to be transformed.
- * @returns {URL} The transformed file URL.
+ * Resolve a file path or URL. File paths are not URL references: `#`, `?` and `%` are ordinary characters.
+ * @param {string} location - The file path or URL.
+ * @param {URL} base - The file URL that relative paths start from.
+ * @returns {URL} The resolved URL.
  */
-function normalizeOutput(output) {
-  if (path.isAbsolute(output)) {
-    return new URL(`file://${output}`);
+function toURL(location, base = CWD) {
+  if (URL_SCHEME.test(location)) {
+    return new URL(location);
   }
-  return new URL(output, CWD);
+  return pathToFileURL(path.resolve(fileURLToPath(new URL(".", base)), location));
 }
 
 /**
- * Check if the generated types are up-to-date.
- * @param {string} current - The current generated types.
- * @param {URL} outputPath - The path to the output file.
+ * Write the generated types, or with `--check` compare them to the file and set a failing exit code if they differ.
+ * @param {string} result - The generated types.
+ * @param {URL} outFile - The output file.
+ * @param {string} input - The schema name for the log.
+ * @param {string} output - The output name for the log.
  */
-function checkStaleOutput(current, outputPath) {
+function emit(result, outFile, input, output) {
   if (flags.check) {
-    const previous = fs.readFileSync(outputPath, "utf8");
-    if (current === previous) {
-      process.exit(0);
-    } else {
-      error("Generated types are not up-to-date!");
-      process.exit(1);
+    if (!fs.existsSync(outFile) || fs.readFileSync(outFile, "utf8") !== result) {
+      error(`Generated types are not up-to-date: ${output}`);
+      process.exitCode = 1;
     }
+    return;
   }
+  fs.mkdirSync(new URL(".", outFile), { recursive: true });
+  fs.writeFileSync(outFile, result, "utf8");
+  done(input, output, performance.now() - timeStart);
 }
 
 /**
@@ -144,10 +168,10 @@ async function generateSchema(schema, config) {
   return `${COMMENT_HEADER}${astToString(await openapiTS(schema, config))}`;
 }
 
-/** pretty-format error message but also throw */
+/** pretty-format an error message and exit */
 function errorAndExit(message) {
   error(message);
-  throw new Error(message);
+  process.exit(1);
 }
 
 function done(input, output, time) {
@@ -210,9 +234,7 @@ async function main() {
         const config = { ...flags, redocly: redocly.forAlias(name) };
         if (redocly.configPath) {
           // note: this will be absolute if --redoc is passed; otherwise, relative
-          configRoot = path.isAbsolute(redocly.configPath)
-            ? new URL(`file://${redocly.configPath}`)
-            : new URL(redocly.configPath, `file://${process.cwd()}/`);
+          configRoot = toURL(redocly.configPath);
         }
         if (!api[REDOC_CONFIG_KEY]?.output) {
           errorAndExit(
@@ -229,15 +251,14 @@ async function main() {
             }
           }
         }
-        const result = await generateSchema(new URL(api.root, configRoot), config);
+        const result = await generateSchema(toURL(api.root, configRoot), config);
 
-        const outFile = new URL(api[REDOC_CONFIG_KEY].output, configRoot);
-        checkStaleOutput(result, outFile);
-        fs.mkdirSync(new URL(".", outFile), { recursive: true });
-        fs.writeFileSync(outFile, result, "utf8");
-        done(name, api[REDOC_CONFIG_KEY].output, performance.now() - timeStart);
+        const { output } = api[REDOC_CONFIG_KEY];
+        emit(result, toURL(output, configRoot), name, output);
       }),
     );
+  } else if (flags.check && outputType === OUTPUT_STDOUT) {
+    errorAndExit("--check needs an output file to compare with: pass --output.");
   } else if (!input) {
     const result = await generateSchema(process.stdin, {
       ...flags,
@@ -248,17 +269,13 @@ async function main() {
       // if stdout, (still) don’t log anything to console!
       process.stdout.write(result);
     } else {
-      const outFile = normalizeOutput(flags.output);
-      checkStaleOutput(result, outFile);
-      fs.mkdirSync(new URL(".", outFile), { recursive: true });
-      fs.writeFileSync(outFile, result, "utf8");
-      done("stdin", flags.output, performance.now() - timeStart);
+      emit(result, toURL(flags.output), "stdin", flags.output);
     }
   } else {
     if (input.includes("*")) {
       errorAndExit("Globs are not supported. Use the `apis` keys in redocly.yaml for multiple schemas.");
     }
-    const result = await generateSchema(new URL(input, CWD), {
+    const result = await generateSchema(toURL(input), {
       ...flags,
       redocly,
       silent: outputType === OUTPUT_STDOUT,
@@ -267,13 +284,9 @@ async function main() {
       // if stdout, (still) don’t log anything to console!
       process.stdout.write(result);
     } else {
-      const outFile = normalizeOutput(flags.output);
-      checkStaleOutput(result, outFile);
-      fs.mkdirSync(new URL(".", outFile), { recursive: true });
-      fs.writeFileSync(outFile, result, "utf8");
-      done(input, flags.output, performance.now() - timeStart);
+      emit(result, toURL(flags.output), input, flags.output);
     }
   }
 }
 
-main();
+main().catch((err) => errorAndExit(process.env.DEBUG ? err.stack : err.message));

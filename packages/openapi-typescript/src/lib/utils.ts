@@ -39,6 +39,55 @@ export function createDiscriminatorProperty(
   );
 }
 
+/** Whether a schema path lies in a parameter or request body, where a default does not make a value present. */
+export function isRequestPath(path = ""): boolean {
+  const [root, second, ...rest] = parseRef(path).pointer;
+  if (root === "components" && second !== "pathItems") {
+    return second === "parameters" || second === "requestBodies";
+  }
+  // after the path, webhook or path item name come only OpenAPI keywords, until responses or content
+  const segments = root === "components" ? rest.slice(1) : rest;
+  const keyword = segments.find((s) => ["parameters", "requestBody", "responses", "content"].includes(s));
+  return keyword === "parameters" || keyword === "requestBody";
+}
+
+const declarations = new WeakMap<ts.Node[], Map<string, { node: ts.Node; signature: string }>>();
+
+/**
+ * Append a declaration to `footer` under a name no other declaration there has (`Name`, `Name_2`, …).
+ * A declaration with the same name and `signature` is reused instead.
+ */
+export function declareUnique<T extends ts.Node>(
+  footer: ts.Node[],
+  node: T,
+  named: { readonly name: ts.PropertyName | ts.BindingName },
+  signature: string,
+): T {
+  if (footer.includes(node)) {
+    return node;
+  }
+  let names = declarations.get(footer);
+  if (!names) {
+    names = new Map();
+    declarations.set(footer, names);
+  }
+  const base = (named.name as ts.Identifier).text;
+  let name = base;
+  for (let suffix = 2; names.has(name); suffix++) {
+    const existing = names.get(name);
+    if (existing?.signature === signature) {
+      return existing.node as T;
+    }
+    name = `${base}_${suffix}`;
+  }
+  if (name !== base) {
+    Object.assign(named, { name: ts.factory.createIdentifier(name) });
+  }
+  names.set(name, { node, signature });
+  footer.push(node);
+  return node;
+}
+
 /** Create a URI-fragment JSON Pointer, optionally extending a leading reference. */
 export function createRef(parts: (number | string | undefined | null)[]): string {
   let pointer = "#";

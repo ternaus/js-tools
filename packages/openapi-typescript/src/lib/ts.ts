@@ -3,6 +3,7 @@ import ts, { type LiteralTypeNode, type TypeLiteralNode } from "@typescript/type
 import type { ParameterObject } from "../types.js";
 import { parseRef } from "./ref.js";
 
+const DIGIT_START_RE = /^\d/;
 export const JS_PROPERTY_INDEX_RE = /^[A-Za-z_$][A-Za-z_$0-9]*$/;
 export const JS_ENUM_INVALID_CHARS_RE = /[^A-Za-z_$0-9]+(.)?/g;
 export const JS_PROPERTY_INDEX_INVALID_CHARS_RE = /[^A-Za-z_$0-9]+/g;
@@ -405,14 +406,12 @@ export function tsArrayLiteralExpression(
 }
 
 function sanitizeMemberName(name: string) {
-  let sanitizedName = name.replace(JS_ENUM_INVALID_CHARS_RE, (c) => {
+  const sanitizedName = name.replace(JS_ENUM_INVALID_CHARS_RE, (c) => {
     const last = c[c.length - 1];
     return JS_PROPERTY_INDEX_INVALID_CHARS_RE.test(last) ? "" : last.toUpperCase();
   });
-  if (Number(name[0]) >= 0) {
-    sanitizedName = `Value${name}`;
-  }
-  return sanitizedName;
+  // an identifier cannot be empty or start with a digit
+  return sanitizedName === "" || DIGIT_START_RE.test(sanitizedName) ? `Value${sanitizedName}` : sanitizedName;
 }
 
 function enumMemberName(name: string): ts.Identifier | ts.StringLiteral {

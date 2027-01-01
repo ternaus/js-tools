@@ -1,9 +1,9 @@
 export type HttpMethod = "get" | "put" | "post" | "delete" | "options" | "head" | "patch" | "trace" | "query";
 /** 2XX statuses */
-export type OkStatus = 200 | 201 | 202 | 203 | 204 | 206 | 207 | "2XX";
+export type OkStatus = 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226 | "2XX";
 /** 4XX and 5XX statuses */
 // biome-ignore format: keep on one line
-export type ErrorStatus = 500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 510 | 511 | '5XX' | 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410 | 411 | 412 | 413 | 414 | 415 | 416 | 417 | 418 | 420 | 421 | 422 | 423 | 424 | 425 | 426 | 427 | 428 | 429 | 430 | 431 | 444 | 450 | 451 | 497 | 498 | 499 | '4XX' | "default";
+export type ErrorStatus = 500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 509 | 510 | 511 | '5XX' | 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410 | 411 | 412 | 413 | 414 | 415 | 416 | 417 | 418 | 419 | 420 | 421 | 422 | 423 | 424 | 425 | 426 | 427 | 428 | 429 | 430 | 431 | 444 | 450 | 451 | 497 | 498 | 499 | '4XX' | "default";
 
 /** Get a union of OK Statuses */
 export type OKStatusUnion<T> = FilterKeys<T, OkStatus>;
@@ -20,6 +20,7 @@ export type FirstErrorStatus<T> =
   T extends { 506: any }   ? T[506] :
   T extends { 507: any }   ? T[507] :
   T extends { 508: any }   ? T[508] :
+  T extends { 509: unknown } ? T[509] :
   T extends { 510: any }   ? T[510] :
   T extends { 511: any }   ? T[511] :
   T extends { "5XX": any } ? T["5XX"] :
@@ -42,6 +43,7 @@ export type FirstErrorStatus<T> =
   T extends { 416: any }   ? T[416] :
   T extends { 417: any }   ? T[417] :
   T extends { 418: any }   ? T[418] :
+  T extends { 419: unknown } ? T[419] :
   T extends { 420: any }   ? T[420] :
   T extends { 421: any }   ? T[421] :
   T extends { 422: any }   ? T[422] :

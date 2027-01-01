@@ -1,5 +1,7 @@
+import path from "node:path";
 import { performance } from "node:perf_hooks";
 import type { Readable } from "node:stream";
+import { pathToFileURL } from "node:url";
 import type ts from "@typescript/typescript6";
 import { createDefaultConfig, validateAndBundle } from "./lib/redoc.js";
 import { debug, resolveRef, scanDiscriminators } from "./lib/utils.js";
@@ -37,7 +39,7 @@ export default async function openapiTS(
 
   const schema = await validateAndBundle(source, {
     redoc,
-    cwd: options.cwd instanceof URL ? options.cwd : new URL(`file://${options.cwd ?? process.cwd()}/`),
+    cwd: options.cwd instanceof URL ? options.cwd : pathToFileURL(`${options.cwd ?? process.cwd()}${path.sep}`),
     silent: options.silent ?? false,
   });
 
