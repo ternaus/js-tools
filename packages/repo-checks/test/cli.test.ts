@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -43,6 +44,15 @@ describe("repo-checks CLI", () => {
     const result = run(["--root", repository({ ...files, "repo-checks.json": source })]);
     expect(result.status).toBe(2);
     expect(result.stderr).toContain(message);
+  });
+
+  test("says that a Git repository is required outside one", () => {
+    const root = repository(files);
+    rmSync(path.join(root, ".git"), { recursive: true });
+    const result = run(["--root", root]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("must be a Git repository: fatal: not a git repository");
+    expect(result.stderr).not.toContain("Command failed");
   });
 
   test("rejects an unknown check", () => {
