@@ -5,6 +5,7 @@ import jsxNoKeyAfterSpread from './rules/jsx-no-key-after-spread.js';
 import noAddTransitionTypeOutsideTransition from './rules/no-add-transition-type-outside-transition.js';
 import noDeprecated from './rules/no-deprecated.js';
 import noDirectMutationState from './rules/no-direct-mutation-state.js';
+import noFetchInEffect from './rules/no-fetch-in-effect.js';
 import noFunctionDefaultProps from './rules/no-function-default-props.js';
 import noImplicitRefCallbackReturn from './rules/no-implicit-ref-callback-return.js';
 import noInvalidBrowserCall from './rules/no-invalid-browser-call.js';
@@ -54,6 +55,7 @@ const ruleRegistry = Object.freeze([
   }),
   defineRule('no-deprecated', noDeprecated, { category: 'correctness', recommended: 'error' }),
   defineRule('no-direct-mutation-state', noDirectMutationState, { category: 'correctness', recommended: 'error' }),
+  defineRule('no-fetch-in-effect', noFetchInEffect, { category: 'correctness', recommended: 'off' }),
   defineRule('no-function-default-props', noFunctionDefaultProps, { category: 'correctness', recommended: 'error' }),
   defineRule('no-implicit-ref-callback-return', noImplicitRefCallbackReturn, {
     category: 'correctness',
