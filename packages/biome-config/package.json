@@ -46,7 +46,7 @@
     "provenance": true
   },
   "peerDependencies": {
-    "@biomejs/biome": "^2.6.12"
+    "@biomejs/biome": "~2.6.12"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12"

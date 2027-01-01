@@ -1,7 +1,9 @@
 import plugin from "@vitest/eslint-plugin";
 
 /** Vitest's recommended rules for test files. */
-export default function vitest({ files = ["**/*.{test,spec}.{js,mjs,jsx,ts,mts,tsx}", "**/__tests__/**"] } = {}) {
+export default function vitest({
+  files = ["**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "**/__tests__/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"],
+} = {}) {
   return [
     {
       ...plugin.configs.recommended,

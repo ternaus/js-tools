@@ -64,6 +64,6 @@ The other exports are the building blocks: `base`, `biomeOwned`, `promoteWarning
 
 [`src/biome-owned.json`](https://github.com/ternaus/js-tools/blob/main/packages/eslint-config/src/biome-owned.json) maps each one to the Biome rules that replace it, for ESLint core, `typescript-eslint`, React, React Hooks, `jsx-a11y`, Next.js, Vitest, Playwright, Testing Library, `import`, Unicorn, SonarJS and TanStack Query. Entries for plugins you do not install have no effect.
 
-The file is generated with `biome migrate eslint`. A rule is listed only when every replacement is enabled by `@ternaus/biome-config`, and only when Biome ports the ESLint rule, apart from a few reviewed "inspired by" rules. So rules whose Biome version is still in `nursery`, such as `@typescript-eslint/no-floating-promises`, stay in ESLint.
+The file is generated with `biome migrate eslint`. A rule is listed only when every replacement is enabled by `@ternaus/biome-config`, and only when Biome ports the ESLint rule, apart from a few reviewed "inspired by" rules. So rules whose Biome version is still in `nursery`, such as `@typescript-eslint/no-floating-promises`, stay in ESLint. So do restriction rules such as `no-restricted-imports`: Biome's versions ban nothing until you configure them.
 
 If your Biome configuration turns one of the replacements off, turn the ESLint rule back on or accept that nothing checks it.

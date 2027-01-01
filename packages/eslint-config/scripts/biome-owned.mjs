@@ -20,6 +20,9 @@ const biome = require.resolve("@biomejs/biome/bin/biome");
 const biomeConfig = require.resolve("@ternaus/biome-config/biome");
 const target = fileURLToPath(new URL("../src/biome-owned.json", import.meta.url));
 
+/** Biome's restriction rules ban nothing until configured, so a project's ESLint restrictions must keep running. */
+const NEEDS_OPTIONS = /\/noRestricted/u;
+
 /** Plugins whose rule names are offered to the migration, by the namespace a configuration uses. */
 const PLUGINS = {
   "@typescript-eslint": "typescript-eslint",
@@ -84,7 +87,7 @@ export async function generate() {
         const directory = await mkdtemp(join(root, "worker-"));
         for (let name = queue.pop(); name; name = queue.pop()) {
           const replacements = await migrate(directory, name);
-          if (replacements.length > 0 && replacements.every((rule) => enabled.has(rule))) {
+          if (replacements.length > 0 && replacements.every((rule) => enabled.has(rule) && !NEEDS_OPTIONS.test(rule))) {
             owned.set(name, replacements.sort());
           }
         }

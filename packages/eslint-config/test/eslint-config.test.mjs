@@ -34,7 +34,7 @@ console.log(JSON.stringify(results.flatMap(({ filePath, messages }) =>
 const FILES = {
   "biome.json": '{ "extends": ["@ternaus/biome-config/biome"] }\n',
   "tsconfig.json":
-    '{ "compilerOptions": { "strict": true, "jsx": "preserve", "module": "esnext", "moduleResolution": "bundler", "noEmit": true }, "include": ["src", "e2e"] }\n',
+    '{ "compilerOptions": { "strict": true, "jsx": "preserve", "module": "esnext", "moduleResolution": "bundler", "noEmit": true }, "include": ["src", "apps"] }\n',
   "eslint.config.mjs": `import ternaus from '@ternaus/eslint-config';
 import next from '@ternaus/eslint-config/next';
 import playwright from '@ternaus/eslint-config/playwright';
@@ -47,6 +47,7 @@ export default ternaus(
   next(),
   vitest(),
   playwright(),
+  { rules: { "no-restricted-imports": ["error", "server-only"] } },
 );
 `,
   "report.mjs": REPORT,
@@ -71,7 +72,9 @@ export function submit(): void {
   "src/save.test.ts": `export {};
 // it('saves twice', () => {});
 `,
-  "e2e/home.spec.ts": `export {};
+  // Biome's restriction rule bans nothing until configured, so the project's ban stays in ESLint.
+  "src/client.js": `import "server-only";\n`,
+  "apps/site/e2e/home.spec.ts": `export {};
 declare function test(name: string, body: (fixtures: { page: { pause: () => Promise<void> } }) => Promise<void>): void;
 test('home', async ({ page }) => {
   await page.pause();
@@ -117,6 +120,10 @@ it("ESLint reports what Biome does not, and leaves what Biome owns", () => {
   );
 });
 
+it("a project's restrictions keep running", () => {
+  assert.ok(messages.includes("src/client.js: no-restricted-imports 2"), messages.join("\n"));
+});
+
 it("the opt-in Vitest and Next.js rules report, and their warnings are errors", () => {
   assert.ok(messages.includes("src/save.test.ts: vitest/no-commented-out-tests 2"), messages.join("\n"));
   // A warning in the Next.js config.
@@ -129,7 +136,7 @@ it("the opt-in Vitest and Next.js rules report, and their warnings are errors", 
 
 it("the Playwright rules apply to end-to-end tests", () => {
   assert.ok(
-    messages.some((message) => message.startsWith("e2e/home.spec.ts: playwright/")),
+    messages.some((message) => message.startsWith("apps/site/e2e/home.spec.ts: playwright/")),
     messages.join("\n"),
   );
 });

@@ -18,6 +18,8 @@ pnpm add -D @biomejs/biome @ternaus/biome-config
 
 In a workspace, a nested `biome.json` that extends the package also needs `"root": false`.
 
+The peer range allows patch releases of one Biome minor: severities and rule lists are generated from it, and a new minor can add rules.
+
 File globs, `vcs`, quote style and other formatter preferences stay in your project. The package sets two-space indentation, a line width of 120 and Tailwind CSS parsing.
 
 ## Override
