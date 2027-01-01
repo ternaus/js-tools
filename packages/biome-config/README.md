@@ -43,4 +43,4 @@ Playwright has no `it`, so the package expects `test` under `e2e/`, and Biome's 
 
 ## Maintain
 
-`shared.json` is generated from `exceptions.mjs` and the installed Biome. After changing either, run `pnpm --filter @ternaus/biome-config generate`, then the same for `@ternaus/eslint-config`. Tests fail on a stale file.
+`shared.json` is generated from `exceptions.mjs` and the installed Biome. After changing either, run `pnpm --filter @ternaus/biome-config generate`, then the same for `@ternaus/eslint-config`. `pnpm run quality:precommit` fails on a stale file.

@@ -101,12 +101,6 @@ before(async () => {
 
 after(() => project.remove());
 
-it("biome-owned.json is what the installed Biome and the shared Biome config give", () => {
-  assert.doesNotThrow(() =>
-    execFileSync(process.execPath, ["scripts/biome-owned.mjs", "--check"], { cwd: packageRoot }),
-  );
-});
-
 it("ESLint switches a rule off only when the shared Biome config enables its replacement", async () => {
   const enabled = new Set(await enabledRules(project.directory));
   const uncovered = Object.entries(owned).filter(([, rules]) => !rules.every((rule) => enabled.has(rule)));

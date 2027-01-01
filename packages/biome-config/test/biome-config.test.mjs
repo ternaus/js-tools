@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -39,10 +39,6 @@ before(async () => {
 });
 
 after(() => project.remove());
-
-it("shared.json is what the generator writes for the installed Biome", () => {
-  assert.doesNotThrow(() => execFileSync(process.execPath, ["scripts/generate.mjs", "--check"], { cwd: packageRoot }));
-});
 
 it("every exception names a rule once and states a reason", () => {
   assert.equal(new Set(excepted).size, excepted.length);

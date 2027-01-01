@@ -21,7 +21,7 @@
     "lint:eslint": "eslint packages/eslint-plugin-react",
     "format:check": "biome check --linter-enabled=false .",
     "typecheck": "tsc --project tsconfig.tools.json && turbo run typecheck --filter=@ternaus/* && pnpm --filter @example/openapi-fetch-nextjs run check && pnpm --filter @example/js-tools-docs run typecheck",
-    "check:contracts": "node scripts/generate-read-write-types.mjs --check && pnpm --filter @ternaus/eslint-plugin-react run check:citation && pnpm --filter @ternaus/eslint-plugin-react run check:rule-documentation && pnpm --filter @ternaus/eslint-plugin-react run check:biome-completeness && pnpm --filter @ternaus/eslint-plugin-react run check:eslint-residual",
+    "check:contracts": "node scripts/generate-read-write-types.mjs --check && pnpm --filter @ternaus/eslint-plugin-react run check:citation && pnpm --filter @ternaus/eslint-plugin-react run check:rule-documentation && pnpm --filter @ternaus/eslint-plugin-react run check:biome-completeness && pnpm --filter @ternaus/eslint-plugin-react run check:eslint-residual && pnpm --filter @ternaus/biome-config run check:generated && pnpm --filter @ternaus/eslint-config run check:biome-owned",
     "generate:read-write-types": "node scripts/generate-read-write-types.mjs",
     "audit": "pnpm audit --audit-level high"
   },
