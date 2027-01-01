@@ -1,5 +1,11 @@
 # openapi-typescript-helpers
 
+## 1.1.1
+
+### Patch Changes
+
+- [#60](https://github.com/ternaus/js-tools/pull/60) [`228bbb6`](https://github.com/ternaus/js-tools/commit/228bbb6593a1a4a96871a6d4afbb5da43107fd90) Thanks [@ternaus](https://github.com/ternaus)! - Count 205, 208 and 226 as success statuses and 419 and 509 as error statuses.
+
 ## 1.1.0
 
 ### Minor Changes
