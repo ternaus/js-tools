@@ -87,7 +87,8 @@ const shared: UserConfig<DefaultTheme.Config> = {
   },
   transformHead({ pageData }) {
     const route = pageData.relativePath.replace(/(^|\/)index\.md$/, "").replace(/\.md$/, "");
-    const url = `${siteUrl}${siteBase}/${route}`;
+    // Section indexes live at a trailing slash; GitHub Pages redirects the bare form to it.
+    const url = `${siteUrl}${siteBase}/${pageData.relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "")}`;
     return [
       ["link", { rel: "canonical", href: url }],
       ["meta", { property: "og:title", content: `${pageData.title} | @ternaus/js-tools` }],

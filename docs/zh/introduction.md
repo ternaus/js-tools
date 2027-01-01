@@ -27,7 +27,7 @@ npm i -D @ternaus/openapi-typescript typescript
 
 > **tip 强烈推荐**
 >
-> 在您的 `tsconfig.json` 中启用 [noUncheckedIndexedAccess](https://www.typescriptlang.org/tsconfig#noUncheckedIndexedAccess)（[文档](advanced.md#enable-nouncheckedindexaccess-in-your-tsconfigjson)）
+> 在您的 `tsconfig.json` 中启用 [noUncheckedIndexedAccess](https://www.typescriptlang.org/tsconfig#noUncheckedIndexedAccess)（[文档](advanced.md#在-tsconfig-中启用-nouncheckedindexedaccess)）
 >
 
 ## 基本用法

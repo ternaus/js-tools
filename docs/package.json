@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node ../scripts/prepare-docs.mjs && vitepress build",
+    "build": "node ../scripts/prepare-docs.mjs && vitepress build && node ../scripts/check-docs.mjs",
     "dev": "node ../scripts/prepare-docs.mjs && vitepress dev",
     "typecheck": "tsc -p tsconfig.json"
   },
