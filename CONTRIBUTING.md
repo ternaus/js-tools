@@ -37,6 +37,7 @@ To work on one package, use `pnpm --filter @ternaus/openapi-fetch run lint` or t
 - `packages/openapi-fetch`: Fetch API runtime code and hand-written type declarations.
 - `packages/openapi-react-query`: React 19 and TanStack Query integration.
 - `packages/site-audit`: release checks for a website; `docs:build` runs it on the documentation site.
+- `packages/repo-checks`: suppression, Biome exception, and workflow security checks. The repository runs them on itself (`pnpm run check:repo`); exceptions live in `repo-checks.json`.
 
 The React 19/Next.js example remains under `packages/openapi-fetch/examples/nextjs`. Shared tooling uses TypeScript 7; the generator’s AST runtime is the sole TypeScript 6 dependency.
 

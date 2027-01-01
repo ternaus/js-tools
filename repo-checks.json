@@ -1,0 +1,139 @@
+{
+  "suppressions": {
+    "forbid": ["packages/eslint-plugin-react/**"]
+  },
+  "biome": {
+    "require": [
+      {
+        "includes": ["packages/eslint-plugin-react/**"],
+        "preset": "all",
+        "domains": ["react", "test"]
+      }
+    ],
+    "exceptions": [
+      {
+        "rules": ["preset"],
+        "reason": "The OpenAPI packages keep their upstream code on the recommended preset; only the ESLint plugin is on \"all\"."
+      },
+      {
+        "rules": ["domains/reactNative"],
+        "reason": "No package targets React Native."
+      },
+      {
+        "rules": [
+          "complexity/noExcessiveNestedTestSuites",
+          "complexity/useArrowFunction",
+          "suspicious/noExplicitAny",
+          "style/noUselessElse"
+        ],
+        "reason": "Conventions of the upstream OpenAPI code and its tests."
+      },
+      {
+        "rules": ["complexity/noBannedTypes", "suspicious/noConfusingVoidType"],
+        "reason": "The client type declarations need {} and void in unions to express OpenAPI shapes.",
+        "includes": ["packages/openapi-fetch/**", "packages/openapi-react-query/**"]
+      },
+      {
+        "rules": ["suspicious/noConsole"],
+        "reason": "Repository scripts report to the terminal.",
+        "includes": ["scripts/**"]
+      },
+      {
+        "rules": [
+          "complexity/noArguments",
+          "complexity/noDivRegex",
+          "complexity/noExcessiveCognitiveComplexity",
+          "complexity/noExcessiveLinesPerFunction",
+          "complexity/noForEach",
+          "complexity/noImplicitCoercions",
+          "complexity/noRedundantDefaultExport",
+          "complexity/noUselessUndefined",
+          "complexity/useMaxParams",
+          "complexity/useOptionalChain",
+          "complexity/useSimplifiedLogicExpression",
+          "performance/noAwaitInLoops",
+          "performance/noDelete",
+          "performance/useTopLevelRegex",
+          "suspicious/noControlCharactersInRegex",
+          "suspicious/noUnnecessaryConditions",
+          "suspicious/useIterableCallbackReturn"
+        ],
+        "reason": "AST traversal and React source-binding analysis need this construct; behavior is protected by rule tests.",
+        "includes": ["packages/eslint-plugin-react/**"]
+      },
+      {
+        "rules": [
+          "a11y/useSemanticElements",
+          "style/noCommonJs",
+          "style/noContinue",
+          "style/noDefaultExport",
+          "style/noExcessiveClassesPerFile",
+          "style/noExcessiveLinesPerFile",
+          "style/noIncrementDecrement",
+          "style/noJsxLiterals",
+          "style/noMagicNumbers",
+          "style/noNegationElse",
+          "style/noNestedTernary",
+          "style/noParameterAssign",
+          "style/noParameterProperties",
+          "style/noRestrictedGlobals",
+          "style/noTernary",
+          "style/noUnusedTemplateLiteral",
+          "style/noUselessElse",
+          "style/useAtIndex",
+          "style/useBlockStatements",
+          "style/useCollapsedElseIf",
+          "style/useCollapsedIf",
+          "style/useConsistentArrayType",
+          "style/useConsistentArrowReturn",
+          "style/useConsistentBuiltinInstantiation",
+          "style/useConsistentMethodSignatures",
+          "style/useConsistentTypeDefinitions",
+          "style/useDestructuring",
+          "style/useExplicitLengthCheck",
+          "style/useExportType",
+          "style/useExportsLast",
+          "style/useFilenamingConvention",
+          "style/useForOf",
+          "style/useNamingConvention",
+          "style/useNodejsImportProtocol",
+          "style/useNumberNamespace",
+          "style/useObjectSpread",
+          "style/useSelfClosingElements",
+          "style/useSingleVarDeclarator",
+          "style/useThrowNewError",
+          "suspicious/noArrayIndexKey",
+          "suspicious/noBitwiseOperators",
+          "suspicious/noConsole",
+          "suspicious/noEmptyBlockStatements",
+          "suspicious/noEqualsToNull",
+          "suspicious/noExplicitAny",
+          "suspicious/noMisplacedAssertion",
+          "suspicious/noTemplateCurlyInString",
+          "suspicious/noUnknownAttribute",
+          "suspicious/noUnusedExpressions",
+          "suspicious/noShadow"
+        ],
+        "reason": "The repository implements and tests React lint rules, so this global style rule would conflict with rule semantics or fixture inputs.",
+        "includes": ["packages/eslint-plugin-react/**"]
+      },
+      {
+        "rules": [
+          "correctness/noNodejsModules",
+          "correctness/noProcessGlobal",
+          "correctness/noUndeclaredDependencies",
+          "correctness/noUnresolvedImports",
+          "correctness/useImportExtensions",
+          "correctness/useQwikValidLexicalScope"
+        ],
+        "reason": "This is Node.js package tooling or a dependency-resolution concern owned by residual ESLint and package tests.",
+        "includes": ["packages/eslint-plugin-react/**"]
+      },
+      {
+        "rules": ["security/noSecrets"],
+        "reason": "The rule is valuable in application code but would constrain the implementation, generated metadata, or test fixtures of this lint-plugin repository.",
+        "includes": ["packages/eslint-plugin-react/**"]
+      }
+    ]
+  }
+}

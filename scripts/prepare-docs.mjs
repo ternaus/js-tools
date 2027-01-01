@@ -24,7 +24,7 @@ for (const path of ["html-react-attribute-contract.md", "rules/no-invalid-html-a
   const file = new URL(path, siteRoot);
   writeFileSync(file, readFileSync(file, "utf8").replace(/\]\(\.\.\/(?:\.\.\/)?(lib|tests)\//g, `](${packageUrl}/$1/`));
 }
-for (const name of ["openapi-typescript-helpers", "site-audit"]) {
+for (const name of ["openapi-typescript-helpers", "site-audit", "repo-checks"]) {
   const target = new URL(`../docs/${name}/`, import.meta.url);
   mkdirSync(target, { recursive: true });
   cpSync(new URL(`../packages/${name}/README.md`, import.meta.url), new URL("index.md", target));
@@ -38,6 +38,8 @@ const descriptions = {
     "Catalog of every rule in @ternaus/eslint-plugin-react, with presets, autofixes and the React APIs and JSX patterns each checks.",
   "openapi-typescript-helpers/index":
     "TypeScript helper types that extract paths, methods, request bodies and success or error responses from OpenAPI declarations.",
+  "repo-checks/index":
+    "Check lint suppressions, Biome exceptions and GitHub workflow security in any repository with one command-line tool.",
   "site-audit/index":
     "Check a static build or live website before release: sitemap, canonicals, metadata, social cards, links, anchors and lost pages.",
   ...Object.fromEntries(

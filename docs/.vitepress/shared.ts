@@ -78,6 +78,7 @@ const shared: UserConfig<DefaultTheme.Config> = {
           "openapi-typescript-helpers",
           "eslint-plugin-react",
           "site-audit",
+          "repo-checks",
         ].includes(part),
       );
     const language = route.startsWith("ja/") ? "日本語" : route.startsWith("zh/") ? "简体中文" : "";

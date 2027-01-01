@@ -13,6 +13,7 @@ const en = {
           { text: "React Query", link: "/openapi-react-query/" },
           { text: "Type helpers", link: "/openapi-typescript-helpers/" },
           { text: "Site audit", link: "/site-audit/" },
+          { text: "Repository checks", link: "/repo-checks/" },
         ],
       },
       { text: "Migrate from upstream", link: "/migrating" },
@@ -52,6 +53,7 @@ const en = {
             { text: "queryOptions", link: "/openapi-react-query/query-options" },
           ],
         },
+        { text: "Repository checks", link: "/repo-checks/" },
         { text: "Migrate from upstream", link: "/migrating" },
         { text: "About", link: "/about" },
         {
