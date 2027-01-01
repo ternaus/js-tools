@@ -1,5 +1,11 @@
 # @ternaus/eslint-config
 
+## 0.2.1
+
+### Patch Changes
+
+- [#75](https://github.com/ternaus/js-tools/pull/75) [`f4cf30e`](https://github.com/ternaus/js-tools/commit/f4cf30e979044fa7aed5e42783af0de462195a04) Thanks [@ternaus](https://github.com/ternaus)! - `ternaus()` keeps an ESLint rule on when the project's `biome.json` or `biome.jsonc` turns off its Biome replacement.
+
 ## 0.2.0
 
 ### Minor Changes
