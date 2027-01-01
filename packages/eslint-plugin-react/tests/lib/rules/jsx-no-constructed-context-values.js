@@ -1,6 +1,7 @@
 'use strict';
 
-const { RuleTester } = require('eslint');
+const assert = require('node:assert/strict');
+const { Linter, RuleTester } = require('eslint');
 const rule = require('../../../lib/rules/jsx-no-constructed-context-values');
 
 const tsWrappers = { parser: require('../../fixtures/ts-wrapper-parser') };
@@ -13,16 +14,8 @@ const ruleTester = new RuleTester({
   },
 });
 
-// Long enough to exhaust the call stack if each link were followed recursively.
-// `var`, because the parser checks each `const` against every earlier one, which is quadratic at this length.
-function aliasChain(first, link) {
-  const links = Array.from({ length: 10_000 }, (_, index) => `var a${index + 1} = ${link(`a${index}`)};`);
-  return `import { createContext } from 'react'; const Context = createContext(null); var a0 = ${first}; ${links.join(' ')} function App() { return <Context value={a10000} />; }`;
-}
-
 ruleTester.run('jsx-no-constructed-context-values', rule, {
   valid: [
-    { code: aliasChain('1', (alias) => alias) },
     {
       code: "import { createContext, createElement } from 'react'; const Context = createContext(null); function App() { document.createElement('div'); return document.createElement(x, <Context value={{}} />); }",
     },
@@ -73,10 +66,6 @@ ruleTester.run('jsx-no-constructed-context-values', rule, {
       code: "import * as React from 'react'; const Context = React['createContext'](null); function App() { return <Context value={{}} />; }",
       errors: [{ messageId: 'defaultMsg' }],
     },
-    { code: aliasChain('{}', (alias) => alias), errors: [{ messageId: 'withIdentifierMsg' }] },
-    { code: aliasChain('{}', (alias) => `${alias} || ${alias}`), errors: [{ messageId: 'withIdentifierMsg' }] },
-    { code: aliasChain('{}', (alias) => `flag ? ${alias} : other`), errors: [{ messageId: 'withIdentifierMsg' }] },
-    { code: aliasChain('{}', (alias) => `${alias}.child`), errors: [{ messageId: 'withIdentifierMsg' }] },
     {
       code: "import { createContext, createElement } from 'react'; const Context = createContext(null); function App() { return createElement(Context, { value: { a: 1 } }); }",
       errors: [{ messageId: 'defaultMsg' }],
@@ -156,4 +145,37 @@ ruleTester.run('jsx-no-constructed-context-values', rule, {
       errors: [{ messageId: 'defaultMsg' }],
     },
   ],
+});
+
+// Chains long enough to exhaust the call stack if each link were followed recursively. They run
+// through Linter, because RuleTester's AST cloning takes seconds on a file this long, and use `var`,
+// because the parser checks each `const` against every earlier one, which is quadratic.
+describe('jsx-no-constructed-context-values on long alias chains', () => {
+  const linter = new Linter();
+  const config = { plugins: { local: { rules: { rule } } }, rules: { 'local/rule': 'error' } };
+
+  function lint(first, link) {
+    const links = Array.from({ length: 10_000 }, (_, index) => `var a${index + 1} = ${link(`a${index}`)};`);
+    const code = `import { createContext } from 'react'; const Context = createContext(null); var a0 = ${first}; ${links.join(' ')} function App() { return <Context value={a10000} />; }`;
+    const languageOptions = { sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } };
+    return linter.verify(code, { ...config, languageOptions }).map((message) => message.messageId);
+  }
+
+  it('ends without a report when the chain constructs nothing', () => {
+    assert.deepStrictEqual(
+      lint('1', (alias) => alias),
+      [],
+    );
+  });
+
+  for (const [name, link] of [
+    ['plain aliases', (alias) => alias],
+    ['logical expressions', (alias) => `${alias} || ${alias}`],
+    ['conditional expressions', (alias) => `flag ? ${alias} : other`],
+    ['member accesses', (alias) => `${alias}.child`],
+  ]) {
+    it(`reports the object behind ${name}`, () => {
+      assert.deepStrictEqual(lint('{}', link), ['withIdentifierMsg']);
+    });
+  }
 });
