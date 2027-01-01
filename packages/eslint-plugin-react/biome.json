@@ -1,0 +1,104 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "root": false,
+  "extends": ["@ternaus/biome-config/biome"],
+  "linter": {
+    "domains": {
+      "react": "all",
+      "test": "all",
+      "reactNative": "none"
+    },
+    "rules": {
+      "a11y": {
+        "useSemanticElements": "off"
+      },
+      "complexity": {
+        "noArguments": "off",
+        "noDivRegex": "off",
+        "noExcessiveCognitiveComplexity": "off",
+        "noForEach": "off",
+        "noImplicitCoercions": "off",
+        "noRedundantDefaultExport": "off",
+        "noUselessUndefined": "off",
+        "useMaxParams": "off",
+        "useOptionalChain": "off",
+        "useSimplifiedLogicExpression": "off"
+      },
+      "performance": {
+        "noDelete": "off",
+        "useTopLevelRegex": "off"
+      },
+      "style": {
+        "noCommonJs": "off",
+        "noNegationElse": "off",
+        "noParameterAssign": "off",
+        "noRestrictedGlobals": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": [
+                  "array-includes",
+                  "array.prototype.*",
+                  "es-iterator-helpers/**",
+                  "hasown",
+                  "object.entries",
+                  "object.fromentries",
+                  "object.values",
+                  "string.prototype.*"
+                ],
+                "message": "Supported Node.js versions provide these APIs natively; do not add compatibility polyfills."
+              }
+            ]
+          }
+        },
+        "noUnusedTemplateLiteral": "off",
+        "noUselessElse": "off",
+        "useAtIndex": "off",
+        "useBlockStatements": "off",
+        "useCollapsedElseIf": "off",
+        "useCollapsedIf": "off",
+        "useConsistentArrayType": "off",
+        "useConsistentArrowReturn": "off",
+        "useConsistentBuiltinInstantiation": "off",
+        "useConsistentMethodSignatures": "off",
+        "useConsistentTypeDefinitions": "off",
+        "useExplicitLengthCheck": "off",
+        "useForOf": "off",
+        "useExportType": "off",
+        "useFilenamingConvention": "off",
+        "useNodejsImportProtocol": "off",
+        "useNumberNamespace": "off",
+        "useObjectSpread": "off",
+        "useSelfClosingElements": "off",
+        "useSingleVarDeclarator": "off",
+        "useThrowNewError": "off"
+      },
+      "suspicious": {
+        "noArrayIndexKey": "off",
+        "noConsole": "off",
+        "noControlCharactersInRegex": "off",
+        "noEmptyBlockStatements": "off",
+        "noEqualsToNull": "off",
+        "noExplicitAny": "off",
+        "noTemplateCurlyInString": "off",
+        "noUnknownAttribute": "off",
+        "noUnnecessaryConditions": "off",
+        "noUnusedExpressions": "off",
+        "useIterableCallbackReturn": "off",
+        "noMisplacedAssertion": "off",
+        "noShadow": "off"
+      }
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "arrowParentheses": "always",
+      "bracketSpacing": true,
+      "quoteStyle": "single",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  }
+}

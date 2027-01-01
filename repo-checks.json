@@ -7,7 +7,8 @@
       {
         "includes": ["packages/eslint-plugin-react/**"],
         "preset": "all",
-        "domains": ["react", "test"]
+        "domains": ["react", "test"],
+        "extends": ["@ternaus/biome-config/biome"]
       }
     ],
     "exceptions": [
@@ -43,7 +44,6 @@
           "complexity/noArguments",
           "complexity/noDivRegex",
           "complexity/noExcessiveCognitiveComplexity",
-          "complexity/noExcessiveLinesPerFunction",
           "complexity/noForEach",
           "complexity/noImplicitCoercions",
           "complexity/noRedundantDefaultExport",
@@ -51,7 +51,6 @@
           "complexity/useMaxParams",
           "complexity/useOptionalChain",
           "complexity/useSimplifiedLogicExpression",
-          "performance/noAwaitInLoops",
           "performance/noDelete",
           "performance/useTopLevelRegex",
           "suspicious/noControlCharactersInRegex",
@@ -65,19 +64,9 @@
         "rules": [
           "a11y/useSemanticElements",
           "style/noCommonJs",
-          "style/noContinue",
-          "style/noDefaultExport",
-          "style/noExcessiveClassesPerFile",
-          "style/noExcessiveLinesPerFile",
-          "style/noIncrementDecrement",
-          "style/noJsxLiterals",
-          "style/noMagicNumbers",
           "style/noNegationElse",
-          "style/noNestedTernary",
           "style/noParameterAssign",
-          "style/noParameterProperties",
           "style/noRestrictedGlobals",
-          "style/noTernary",
           "style/noUnusedTemplateLiteral",
           "style/noUselessElse",
           "style/useAtIndex",
@@ -89,13 +78,10 @@
           "style/useConsistentBuiltinInstantiation",
           "style/useConsistentMethodSignatures",
           "style/useConsistentTypeDefinitions",
-          "style/useDestructuring",
           "style/useExplicitLengthCheck",
           "style/useExportType",
-          "style/useExportsLast",
           "style/useFilenamingConvention",
           "style/useForOf",
-          "style/useNamingConvention",
           "style/useNodejsImportProtocol",
           "style/useNumberNamespace",
           "style/useObjectSpread",
@@ -103,7 +89,6 @@
           "style/useSingleVarDeclarator",
           "style/useThrowNewError",
           "suspicious/noArrayIndexKey",
-          "suspicious/noBitwiseOperators",
           "suspicious/noConsole",
           "suspicious/noEmptyBlockStatements",
           "suspicious/noEqualsToNull",
@@ -115,23 +100,6 @@
           "suspicious/noShadow"
         ],
         "reason": "The repository implements and tests React lint rules, so this global style rule would conflict with rule semantics or fixture inputs.",
-        "includes": ["packages/eslint-plugin-react/**"]
-      },
-      {
-        "rules": [
-          "correctness/noNodejsModules",
-          "correctness/noProcessGlobal",
-          "correctness/noUndeclaredDependencies",
-          "correctness/noUnresolvedImports",
-          "correctness/useImportExtensions",
-          "correctness/useQwikValidLexicalScope"
-        ],
-        "reason": "This is Node.js package tooling or a dependency-resolution concern owned by residual ESLint and package tests.",
-        "includes": ["packages/eslint-plugin-react/**"]
-      },
-      {
-        "rules": ["security/noSecrets"],
-        "reason": "The rule is valuable in application code but would constrain the implementation, generated metadata, or test fixtures of this lint-plugin repository.",
         "includes": ["packages/eslint-plugin-react/**"]
       }
     ]

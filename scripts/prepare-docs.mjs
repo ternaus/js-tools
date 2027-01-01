@@ -24,7 +24,7 @@ for (const path of ["html-react-attribute-contract.md", "rules/no-invalid-html-a
   const file = new URL(path, siteRoot);
   writeFileSync(file, readFileSync(file, "utf8").replace(/\]\(\.\.\/(?:\.\.\/)?(lib|tests)\//g, `](${packageUrl}/$1/`));
 }
-for (const name of ["openapi-typescript-helpers", "site-audit", "repo-checks"]) {
+for (const name of ["openapi-typescript-helpers", "site-audit", "repo-checks", "biome-config", "eslint-config"]) {
   const target = new URL(`../docs/${name}/`, import.meta.url);
   mkdirSync(target, { recursive: true });
   cpSync(new URL(`../packages/${name}/README.md`, import.meta.url), new URL("index.md", target));
@@ -32,6 +32,10 @@ for (const name of ["openapi-typescript-helpers", "site-audit", "repo-checks"]) 
 
 // Search results show these; the Markdown sources are package files, which carry no frontmatter.
 const descriptions = {
+  "biome-config/index":
+    "Shared Biome configuration with every rule enabled, documented exceptions and per-project overrides for our websites.",
+  "eslint-config/index":
+    "Shared ESLint 10 flat config that switches off what Biome already checks and adds opt-in TypeScript, Next.js and test rules.",
   "eslint-plugin-react/index":
     "Install @ternaus/eslint-plugin-react: React 19 lint rules for ESLint 10 flat config that cover what Biome does not check.",
   "eslint-plugin-react/rules/index":

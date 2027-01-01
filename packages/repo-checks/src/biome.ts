@@ -29,6 +29,8 @@ interface Block {
   includes: string[] | undefined;
   /** The preset of an override; the preset of a config as a whole is judged after its `extends`. */
   override?: boolean;
+  /** From a shared package: it counts towards the effective settings but needs no exceptions. */
+  trusted?: boolean;
   linter: Linter;
 }
 
@@ -86,23 +88,29 @@ function resolveExtends(configPath: string, entry: string): { target: string; lo
 
 interface Loaded {
   preset: string | undefined;
+  /** What the config itself names in `extends`. */
+  extends: string[];
+  /** Directory glob of a nested config; absent for the root. */
+  includes: string[] | undefined;
   blocks: Block[];
   findings: Finding[];
 }
 
 /**
- * Reads a config and the configs it extends. Blocks of local files are checked like the file itself;
- * a shared package is the reviewed baseline, so it only contributes its preset.
+ * Reads a config and the configs it extends, in the order Biome applies them. Blocks of local files are
+ * checked like the file itself; those of a shared package are the reviewed baseline.
  */
 function load(root: string, configPath: string, scope: string, seen = new Set<string>()): Loaded {
   const file = path.relative(root, configPath).split(path.sep).join("/");
-  const loaded: Loaded = { preset: undefined, blocks: [], findings: [] };
+  const includes = scope ? [`${scope}**`] : undefined;
+  const loaded: Loaded = { preset: undefined, extends: [], includes, blocks: [], findings: [] };
   if (seen.has(configPath)) {
     return loaded;
   }
   seen.add(configPath);
   const config = parseJsonc(configPath) as BiomeConfig;
   const inherited = typeof config.extends === "string" ? [config.extends] : (config.extends ?? []);
+  loaded.extends = inherited;
   for (const entry of inherited.filter((item) => item !== "//")) {
     const resolved = resolveExtends(configPath, entry);
     if (!resolved) {
@@ -112,14 +120,12 @@ function load(root: string, configPath: string, scope: string, seen = new Set<st
     const base = load(root, resolved.target, scope, seen);
     loaded.preset = base.preset ?? loaded.preset;
     loaded.findings.push(...base.findings);
-    if (resolved.local) {
-      loaded.blocks.push(...base.blocks);
-    }
+    loaded.blocks.push(...(resolved.local ? base.blocks : base.blocks.map((block) => ({ ...block, trusted: true }))));
   }
   loaded.preset = presetOf(config.linter?.rules) ?? loaded.preset;
   const scoped = (includes: string[]) => includes.map((glob) => `${scope}${glob}`);
   if (config.linter) {
-    loaded.blocks.push({ file, includes: scope ? [`${scope}**`] : undefined, linter: config.linter });
+    loaded.blocks.push({ file, includes, linter: config.linter });
   }
   for (const override of config.overrides ?? []) {
     if (override.linter) {
@@ -136,7 +142,12 @@ function covers(exception: BiomeException, includes: string[] | undefined): bool
   return includes?.every((glob) => exception.includes?.includes(glob)) ?? false;
 }
 
-function requirementFindings(requirement: BiomeRequirement, blocks: Block[], file: string): Finding[] {
+function requirementFindings(
+  requirement: BiomeRequirement,
+  blocks: Block[],
+  extended: ReadonlyMap<string, string[]>,
+  file: string,
+): Finding[] {
   const wanted = JSON.stringify(requirement.includes);
   // Later blocks with the same includes override earlier ones, as in Biome.
   let preset: string | undefined;
@@ -148,13 +159,15 @@ function requirementFindings(requirement: BiomeRequirement, blocks: Block[], fil
     }
   }
   const scope = requirement.includes?.join(", ") ?? "the top-level config";
+  const entries = extended.get(wanted ?? "") ?? [];
   const missing = [
+    ...(requirement.extends ?? []).filter((entry) => !entries.includes(entry)).map((entry) => `extends "${entry}"`),
     ...(requirement.preset && preset !== requirement.preset ? [`preset "${requirement.preset}"`] : []),
     ...(requirement.domains ?? [])
       .filter((domain) => domains[domain] !== "all")
       .map((domain) => `domain ${domain} set to "all"`),
   ];
-  return missing.map((item) => ({ file, rule: "missing-requirement", message: `${scope} must set ${item}` }));
+  return missing.map((item) => ({ file, rule: "missing-requirement", message: `${scope} must have ${item}` }));
 }
 
 /** Reports Biome settings weaker than the `all` preset that have no declared exception, and stale exceptions. */
@@ -186,7 +199,9 @@ export function checkBiomeConfig(root: string, { exceptions = [], require = [] }
     }
   }
   const blocks = loaded.flatMap((item) => item.blocks);
-  for (const { file, includes, override, linter } of blocks) {
+  // Keyed like requirements: by the includes a config's own top-level block covers.
+  const extended = new Map(loaded.map((item) => [JSON.stringify(item.includes) ?? "", item.extends]));
+  for (const { file, includes, override, linter } of blocks.filter((block) => !block.trusted)) {
     const preset = override ? presetOf(linter.rules) : undefined;
     const rules = [...(preset && preset !== "all" ? ["preset"] : []), ...weakenings(linter)];
     weakened.push(...rules.map((rule) => ({ file, includes, rule })));
@@ -210,7 +225,15 @@ export function checkBiomeConfig(root: string, { exceptions = [], require = [] }
       });
     }
   }
+  const listed = new Set<string>();
   for (const [index, exception] of exceptions.entries()) {
+    for (const rule of exception.rules) {
+      const scoped = JSON.stringify([rule, exception.includes]);
+      if (listed.has(scoped)) {
+        findings.push({ file: rootConfig, rule: "duplicate-exception", message: `${rule} is declared twice` });
+      }
+      listed.add(scoped);
+    }
     const name = exception.rules.join(", ");
     if (!exception.reason?.trim()) {
       findings.push({ file: rootConfig, rule: "missing-reason", message: `exception for ${name} has no reason` });
@@ -219,5 +242,5 @@ export function checkBiomeConfig(root: string, { exceptions = [], require = [] }
       findings.push({ file: rootConfig, rule: "stale-exception", message: `exception for ${rule} matches nothing` });
     }
   }
-  return [...findings, ...require.flatMap((item) => requirementFindings(item, blocks, rootConfig))];
+  return [...findings, ...require.flatMap((item) => requirementFindings(item, blocks, extended, rootConfig))];
 }

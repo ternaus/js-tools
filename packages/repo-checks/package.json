@@ -43,6 +43,9 @@
     "test:exports": "publint --strict",
     "typecheck": "tsc --noEmit"
   },
+  "devDependencies": {
+    "@ternaus/biome-config": "workspace:^"
+  },
   "engines": {
     "node": "^24.15.0 || ^26.0.0"
   },

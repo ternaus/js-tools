@@ -1,0 +1,54 @@
+{
+  "name": "@ternaus/biome-config",
+  "version": "0.0.0",
+  "description": "Shared Biome configuration: every rule, minus documented exceptions",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^24.15.0 || ^26.0.0"
+  },
+  "exports": {
+    "./biome": "./shared.json",
+    "./exceptions": "./exceptions.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "shared.json",
+    "exceptions.mjs",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "test": "pnpm run test:js && pnpm run test:exports",
+    "test:exports": "publint --strict",
+    "test:js": "node --test \"test/*.test.mjs\"",
+    "lint": "biome lint . --error-on-warnings",
+    "generate": "node scripts/generate.mjs",
+    "check:generated": "node scripts/generate.mjs --check"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ternaus/js-tools.git",
+    "directory": "packages/biome-config"
+  },
+  "bugs": {
+    "url": "https://github.com/ternaus/js-tools/issues"
+  },
+  "homepage": "https://ternaus.github.io/js-tools/biome-config/",
+  "keywords": [
+    "biome",
+    "biome-config",
+    "lint"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "peerDependencies": {
+    "@biomejs/biome": "~2.6.12"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}
