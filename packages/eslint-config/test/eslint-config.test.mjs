@@ -171,3 +171,24 @@ export default ternaus({ ignores: ['report.mjs'] });
     await plain.remove();
   }
 });
+
+it("a rule stays on in ESLint when the project turns its Biome replacement off", async () => {
+  const consumer = await packedConsumer({
+    packed: [packageRoot, biomeConfigRoot],
+    linked: linked(REQUIRED),
+    files: {
+      "biome.jsonc": '{ /* comment */ "linter": { "rules": { "complexity": { "useMaxParams": "off", }, }, }, }\n',
+      "eslint.config.mjs": `import ternaus from '@ternaus/eslint-config';
+
+export default ternaus({ ignores: ['report.mjs'] }, { rules: { 'max-params': ['error', 1], 'no-debugger': 'error' } });
+`,
+      "report.mjs": REPORT,
+      "code.js": "export const add = (a, b) => a + b;\ndebugger;\n",
+    },
+  });
+  try {
+    assert.deepEqual(report(consumer.directory), ["code.js: max-params 2"]);
+  } finally {
+    await consumer.remove();
+  }
+});
