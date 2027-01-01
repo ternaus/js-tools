@@ -78,8 +78,9 @@ export async function directorySource(directory: string, options: DirectoryOptio
     } else if (cleanUrls) {
       route = file.replace(/\.html$/, "");
     }
-    // `new URL` encodes what a path cannot hold and leaves `@`, `:` or `,` as hosts serve them.
-    return new URL(root + route.replace(/[%?#]/g, encodeURIComponent)).href;
+    // `@`, `:` or `,` stay literal, as hosts serve them. These characters `new URL` would read as syntax,
+    // turn into `/` or trim.
+    return new URL(root + route.replace(/[%?#\\\s\p{Cc}]/gu, encodeURIComponent)).href;
   }
 
   function findFile(route: string): string | undefined {

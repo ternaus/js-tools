@@ -78,5 +78,5 @@ it("end-to-end tests are named with Playwright's `test`", () => {
 });
 
 it("a node:test context parameter is not a done callback", () => {
-  assert.ok(!lint("node.test.mjs").rules.includes("lint/suspicious/noDoneCallback"));
+  assert.ok(!lint("node.test.mjs").rules.includes("lint/style/noDoneCallback"));
 });

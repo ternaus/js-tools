@@ -486,6 +486,15 @@ describe("options for real sites", () => {
     await expect(run(files)).resolves.toEqual([]);
   });
 
+  it("encodes the characters a URL would trim or rewrite", async () => {
+    const files = site({
+      "space .html": page("space%20"),
+      "back\\slash.html": page("back%5Cslash"),
+      "sitemap.xml": sitemap([ROOT, `${ROOT}guide/`, `${ROOT}about`, `${ROOT}space%20`, `${ROOT}back%5Cslash`]),
+    });
+    await expect(run(files)).resolves.toEqual([]);
+  });
+
   it("does not audit ownership files", async () => {
     const files = site({ "yandex_0123456789abcdef.html": "<html><body>Verification</body></html>" });
     await expect(run(files)).resolves.toEqual([]);
