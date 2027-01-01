@@ -157,23 +157,19 @@ function isResponseDiscarded(node) {
   }
 }
 
-/** Breadth-first search of the call graph; each function is visited once, so recursion terminates. */
-function findFetch(graph, root) {
-  const pending = [root];
-  const seen = new Set(pending);
-  for (const current of pending) {
-    const { fetch, calls } = graph.get(current) ?? {};
-    if (fetch) {
-      return fetch;
-    }
-    for (const next of calls ?? []) {
-      if (!seen.has(next)) {
-        seen.add(next);
-        pending.push(next);
+/**
+ * Extends `requests` from the functions that call fetch to every function that runs one of them. Each function is added
+ * once, so the pass is linear in the size of the call graph and recursion terminates.
+ */
+function propagateRequests(requests, callers) {
+  // A Map iterator also visits the entries added while it runs, which makes this a breadth-first search.
+  for (const [callee, request] of requests) {
+    for (const caller of callers.get(callee) ?? []) {
+      if (!requests.has(caller)) {
+        requests.set(caller, request);
       }
     }
   }
-  return null;
 }
 
 /** @type {import('eslint').Rule.RuleModule} */
@@ -200,16 +196,17 @@ const exported = {
   },
   create(context) {
     const [{ allowFireAndForgetWrites }] = context.options;
-    const graph = new Map();
+    const requests = new Map();
+    const callers = new Map();
     const effects = [];
 
-    function getEntry(owner) {
-      let entry = graph.get(owner);
-      if (!entry) {
-        entry = { calls: [], fetch: null };
-        graph.set(owner, entry);
+    function addCaller(callee, caller) {
+      const known = callers.get(callee);
+      if (known) {
+        known.push(caller);
+      } else {
+        callers.set(callee, [caller]);
       }
-      return entry;
     }
 
     function isAllowedWrite(node) {
@@ -226,14 +223,13 @@ const exported = {
         return;
       }
       if (node.type === 'CallExpression' && getGlobalName(context, unwrap(node.callee)) === 'fetch') {
-        if (!isAllowedWrite(node)) {
-          getEntry(owner).fetch ??= node;
+        if (!(requests.has(owner) || isAllowedWrite(node))) {
+          requests.set(owner, node);
         }
         return;
       }
-      const invoked = getInvokedFunctions(context, node);
-      if (invoked.length > 0) {
-        getEntry(owner).calls.push(...invoked);
+      for (const callee of getInvokedFunctions(context, node)) {
+        addCaller(callee, owner);
       }
     }
 
@@ -247,9 +243,9 @@ const exported = {
         }
       },
       'Program:exit'() {
+        propagateRequests(requests, callers);
         for (const { hook, node } of effects) {
-          const callback = resolveFunction(context, node.arguments[0]);
-          const request = callback && findFetch(graph, callback);
+          const request = requests.get(resolveFunction(context, node.arguments[0]));
           if (request) {
             context.report({
               node: node.callee,
