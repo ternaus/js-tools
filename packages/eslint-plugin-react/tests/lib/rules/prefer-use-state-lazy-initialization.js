@@ -13,6 +13,19 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('prefer-use-state-lazy-initialization', rule, {
   valid: [
+    {
+      code: "import { useId as id, useState } from 'react'; import { useStore as store } from 'zustand'; const { useMemo: memoized } = require('react'); useState(id());",
+    },
+    {
+      code: "import { useId as id, useState } from 'react'; import { useStore as store } from 'zustand'; const { useMemo: memoized } = require('react'); useState(format(id()));",
+    },
+    {
+      code: "import { useId as id, useState } from 'react'; import { useStore as store } from 'zustand'; const { useMemo: memoized } = require('react'); useState(store());",
+    },
+    {
+      code: "import { useId as id, useState } from 'react'; import { useStore as store } from 'zustand'; const { useMemo: memoized } = require('react'); useState(memoized(build, []));",
+    },
+    { code: "import { 'useStore' as store } from 'zustand'; import { useState } from 'react'; useState(store());" },
     { code: "import { use, useState } from 'react'; useState(useStore());" },
     { code: "import { use, useState } from 'react'; useState(store.useValue());" },
     { code: "import { use, useState } from 'react'; useState(store['useValue']());" },
@@ -36,6 +49,14 @@ ruleTester.run('prefer-use-state-lazy-initialization', rule, {
     },
   ],
   invalid: [
+    {
+      code: "import { build as make } from './build'; import { useState } from 'react'; useState(make());",
+      errors: [{ messageId: 'useLazyInitialization' }],
+    },
+    {
+      code: "import * as React from 'react'; React['useState'](build());",
+      errors: [{ messageId: 'useLazyInitialization' }],
+    },
     {
       code: "import { use, useState } from 'react'; useState(Boolean(read()));",
       errors: [{ messageId: 'useLazyInitialization' }],

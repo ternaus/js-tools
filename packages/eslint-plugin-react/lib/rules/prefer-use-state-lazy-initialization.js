@@ -9,13 +9,19 @@ const messages = {
 const HOOK_NAME = /^use(?:$|[A-Z0-9])/u;
 const COERCIONS = new Set(['Boolean', 'Number', 'String']);
 
-function isHookCall(node) {
+function isHookCall(context, node) {
   if (node.type !== 'CallExpression') {
     return false;
   }
   const { callee } = node;
-  const name = callee.type === 'MemberExpression' ? ast.getStaticName(callee.property, callee.computed) : callee.name;
-  return HOOK_NAME.test(name ?? '');
+  if (callee.type === 'MemberExpression') {
+    return HOOK_NAME.test(ast.getStaticName(callee.property, callee.computed) ?? '');
+  }
+  if (callee.type !== 'Identifier') {
+    return false;
+  }
+  // An alias such as `import { useId as id }` is a hook under its imported name.
+  return HOOK_NAME.test(callee.name) || HOOK_NAME.test(reactImports.getImportBinding(context, callee)?.imported ?? '');
 }
 
 // A built-in coercion costs nothing by itself; calls in its arguments are found on their own.
@@ -53,7 +59,7 @@ const exported = {
           !initializer ||
           !reactImports.isReactCall(context, node, 'useState') ||
           // A hook has to run on every render, so it cannot move into an initializer function.
-          ast.someEvaluatedNode(initializer, isHookCall) ||
+          ast.someEvaluatedNode(initializer, (current) => isHookCall(context, current)) ||
           !ast.someEvaluatedNode(initializer, (current) => isCostlyCall(context, current))
         ) {
           return;

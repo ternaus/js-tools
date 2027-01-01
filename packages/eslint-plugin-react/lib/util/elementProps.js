@@ -12,7 +12,7 @@ function getPropertyName(property) {
 function getProviderContext(node) {
   const isProvider =
     (node?.type === 'JSXMemberExpression' && node.property.name === 'Provider') ||
-    (node?.type === 'MemberExpression' && !node.computed && node.property.name === 'Provider');
+    (node?.type === 'MemberExpression' && ast.getStaticName(node.property, node.computed) === 'Provider');
   return isProvider ? node.object : node;
 }
 

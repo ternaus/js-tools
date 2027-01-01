@@ -13,6 +13,7 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('no-prop-types', rule, {
   valid: [
+    { code: "import * as React from 'react'; const A = () => React[createElement]('div'); A.propTypes = {};" },
     "const A = () => document.createElement('div'); A.propTypes = {};",
     "import { createElement } from './dom'; const A = () => createElement('div'); A.propTypes = {};",
     "const createElement = (tag) => tag; const A = () => createElement('div'); A.propTypes = {};",
@@ -31,6 +32,14 @@ ruleTester.run('no-prop-types', rule, {
     `,
   ],
   invalid: [
+    {
+      code: "import * as React from 'react'; const A = () => React['createElement']('div'); A.propTypes = {};",
+      errors: [{ messageId: 'propTypes' }],
+    },
+    {
+      code: "import * as React from 'react'; const A = React[`memo`](Imported); A.propTypes = {};",
+      errors: [{ messageId: 'propTypes' }],
+    },
     {
       code: "import * as React from 'react'; import { createElement, memo } from 'react'; const A = () => createElement('div'); A.propTypes = {};",
       errors: [{ messageId: 'propTypes' }],

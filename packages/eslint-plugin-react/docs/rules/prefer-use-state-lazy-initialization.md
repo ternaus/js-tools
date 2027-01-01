@@ -24,7 +24,7 @@ imports, including aliases, and `React.useState`.
 
 An argument that calls a hook (`useStore()`, `use(promise)`) is not reported,
 because a hook has to run on every render and cannot move into an initializer
-function. The global `Boolean()`, `Number()`, and `String()` coercions are not
+function. An aliased import of a hook counts as a hook. The global `Boolean()`, `Number()`, and `String()` coercions are not
 reported by themselves; a call inside their argument still is.
 
 The rule does not execute code, perform type-flow analysis, or report a

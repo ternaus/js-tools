@@ -73,7 +73,7 @@ function getImportBinding(context, identifier) {
     const moduleName = definition.parent.source.value;
 
     if (specifier.type === 'ImportSpecifier') {
-      return { imported: specifier.imported.name, moduleName };
+      return { imported: specifier.imported.name ?? specifier.imported.value, moduleName };
     }
     if (specifier.type === 'ImportNamespaceSpecifier') {
       return { imported: '*', moduleName };
@@ -115,10 +115,9 @@ function isModuleCall(context, node, moduleName, name) {
   }
   return (
     callee.type === 'MemberExpression' &&
-    !callee.computed &&
     !callee.optional &&
     callee.object.type === 'Identifier' &&
-    callee.property.name === name &&
+    ast.getStaticName(callee.property, callee.computed) === name &&
     isModuleObject(context, callee.object, moduleName)
   );
 }

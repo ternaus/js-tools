@@ -13,8 +13,15 @@ const ruleTester = new RuleTester({
   },
 });
 
+// Long enough to exhaust the call stack if each link were followed recursively.
+function aliasChain(first, link) {
+  const links = Array.from({ length: 20_000 }, (_, index) => `const a${index + 1} = ${link(`a${index}`)};`);
+  return `import { createContext } from 'react'; const Context = createContext(null); const a0 = ${first}; ${links.join(' ')} function App() { return <Context value={a20000} />; }`;
+}
+
 ruleTester.run('jsx-no-constructed-context-values', rule, {
   valid: [
+    { code: aliasChain('1', (alias) => alias) },
     {
       code: "import { createContext, createElement } from 'react'; const Context = createContext(null); function App() { document.createElement('div'); return document.createElement(x, <Context value={{}} />); }",
     },
@@ -53,6 +60,22 @@ ruleTester.run('jsx-no-constructed-context-values', rule, {
     },
   ],
   invalid: [
+    {
+      code: "import * as React from 'react'; import { createContext, createElement } from 'react'; const Context = createContext(null); function App() { return createElement(Context['Provider'], { value: {} }); }",
+      errors: [{ messageId: 'defaultMsg' }],
+    },
+    {
+      code: "import * as React from 'react'; import { createContext, createElement } from 'react'; const Context = createContext(null); function App() { return React['createElement'](Context, { value: {} }); }",
+      errors: [{ messageId: 'defaultMsg' }],
+    },
+    {
+      code: "import * as React from 'react'; const Context = React['createContext'](null); function App() { return <Context value={{}} />; }",
+      errors: [{ messageId: 'defaultMsg' }],
+    },
+    { code: aliasChain('{}', (alias) => alias), errors: [{ messageId: 'withIdentifierMsg' }] },
+    { code: aliasChain('{}', (alias) => `${alias} || ${alias}`), errors: [{ messageId: 'withIdentifierMsg' }] },
+    { code: aliasChain('{}', (alias) => `flag ? ${alias} : other`), errors: [{ messageId: 'withIdentifierMsg' }] },
+    { code: aliasChain('{}', (alias) => `${alias}.child`), errors: [{ messageId: 'withIdentifierMsg' }] },
     {
       code: "import { createContext, createElement } from 'react'; const Context = createContext(null); function App() { return createElement(Context, { value: { a: 1 } }); }",
       errors: [{ messageId: 'defaultMsg' }],
