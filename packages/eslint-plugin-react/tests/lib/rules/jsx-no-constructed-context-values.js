@@ -150,10 +150,11 @@ ruleTester.run('jsx-no-constructed-context-values', rule, {
 // A chain long enough to exhaust the call stack if each link were followed recursively. It runs
 // through Linter, because RuleTester's AST cloning takes seconds on a file this long, and uses `var`,
 // because the parser checks each `const` against every earlier one, which is quadratic. One chain
-// mixes every kind of link: CI runs under coverage beside other packages, where each extra lint of
-// this size comes close to the test timeout.
+// mixes every kind of link: CI runs under coverage beside other packages, where one lint of this size
+// takes seconds. The test guards against a stack overflow, not speed, so its timeout is wide.
 describe('jsx-no-constructed-context-values on a long alias chain', () => {
-  it('reports the object at the end of it', () => {
+  it('reports the object at the end of it', function () {
+    this.timeout(30_000);
     const links = [
       (alias) => alias,
       (alias) => `${alias} || ${alias}`,
