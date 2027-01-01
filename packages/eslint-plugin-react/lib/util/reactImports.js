@@ -14,6 +14,10 @@ function getVariable(context, identifier) {
   return null;
 }
 
+function isReassigned(variable) {
+  return variable?.references.some((reference) => reference.isWrite() && !reference.init) ?? false;
+}
+
 function getRequiredModule(context, init) {
   if (
     init?.type !== 'CallExpression' ||
@@ -104,10 +108,7 @@ function isModuleCall(context, node, moduleName, name) {
   }
   const callee = node.callee;
   const identifier = callee.type === 'Identifier' ? callee : callee.object;
-  if (
-    identifier?.type === 'Identifier' &&
-    getVariable(context, identifier)?.references.some((reference) => reference.isWrite() && !reference.init)
-  ) {
+  if (identifier?.type === 'Identifier' && isReassigned(getVariable(context, identifier))) {
     return false;
   }
   if (callee.type === 'Identifier') {
@@ -153,6 +154,7 @@ function getConstantInitializer(context, identifier) {
 
 const exported = {
   getVariable,
+  isReassigned,
   getImportBinding,
   isModuleObject,
   isModuleCall,

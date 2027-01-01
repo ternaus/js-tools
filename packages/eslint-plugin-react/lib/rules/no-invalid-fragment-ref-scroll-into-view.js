@@ -35,10 +35,6 @@ function isInvalidArgument(node) {
   ].includes(node.type);
 }
 
-function isReassigned(variable) {
-  return variable.references.some((reference) => reference.isWrite() && !reference.init);
-}
-
 /** @type {import('eslint').Rule.RuleModule} */
 const exported = {
   meta: {
@@ -89,7 +85,7 @@ const exported = {
           if (
             fragmentRefs.has(candidate.variable) &&
             !otherRefs.has(candidate.variable) &&
-            !isReassigned(candidate.variable)
+            !reactImports.isReassigned(candidate.variable)
           ) {
             context.report({ node: candidate.node, messageId: 'invalidArgument' });
           }

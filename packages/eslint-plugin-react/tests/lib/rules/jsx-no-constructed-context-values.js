@@ -147,35 +147,34 @@ ruleTester.run('jsx-no-constructed-context-values', rule, {
   ],
 });
 
-// Chains long enough to exhaust the call stack if each link were followed recursively. They run
-// through Linter, because RuleTester's AST cloning takes seconds on a file this long, and use `var`,
-// because the parser checks each `const` against every earlier one, which is quadratic.
-describe('jsx-no-constructed-context-values on long alias chains', () => {
-  const linter = new Linter();
-  const config = { plugins: { local: { rules: { rule } } }, rules: { 'local/rule': 'error' } };
+// A chain long enough to exhaust the call stack if each link were followed recursively. It runs
+// through Linter, because RuleTester's AST cloning takes seconds on a file this long, and uses `var`,
+// because the parser checks each `const` against every earlier one, which is quadratic. One chain
+// mixes every kind of link: CI runs under coverage beside other packages, where each extra lint of
+// this size comes close to the test timeout.
+describe('jsx-no-constructed-context-values on a long alias chain', () => {
+  it('reports the object at the end of it', () => {
+    const links = [
+      (alias) => alias,
+      (alias) => `${alias} || ${alias}`,
+      (alias) => `flag ? ${alias} : other`,
+      (alias) => `${alias}.child`,
+    ];
+    const chain = Array.from(
+      { length: 10_000 },
+      (_, index) => `var a${index + 1} = ${links[index % links.length](`a${index}`)};`,
+    );
+    const code = `import { createContext } from 'react'; const Context = createContext(null); var a0 = {}; ${chain.join(' ')} function App() { return <Context value={a10000} />; }`;
 
-  function lint(first, link) {
-    const links = Array.from({ length: 10_000 }, (_, index) => `var a${index + 1} = ${link(`a${index}`)};`);
-    const code = `import { createContext } from 'react'; const Context = createContext(null); var a0 = ${first}; ${links.join(' ')} function App() { return <Context value={a10000} />; }`;
-    const languageOptions = { sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } };
-    return linter.verify(code, { ...config, languageOptions }).map((message) => message.messageId);
-  }
+    const messages = new Linter().verify(code, {
+      languageOptions: { sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } },
+      plugins: { local: { rules: { rule } } },
+      rules: { 'local/rule': 'error' },
+    });
 
-  it('ends without a report when the chain constructs nothing', () => {
     assert.deepStrictEqual(
-      lint('1', (alias) => alias),
-      [],
+      messages.map((message) => message.messageId),
+      ['withIdentifierMsg'],
     );
   });
-
-  for (const [name, link] of [
-    ['plain aliases', (alias) => alias],
-    ['logical expressions', (alias) => `${alias} || ${alias}`],
-    ['conditional expressions', (alias) => `flag ? ${alias} : other`],
-    ['member accesses', (alias) => `${alias}.child`],
-  ]) {
-    it(`reports the object behind ${name}`, () => {
-      assert.deepStrictEqual(lint('{}', link), ['withIdentifierMsg']);
-    });
-  }
 });

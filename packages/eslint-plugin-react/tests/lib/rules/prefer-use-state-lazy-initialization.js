@@ -50,6 +50,10 @@ ruleTester.run('prefer-use-state-lazy-initialization', rule, {
   ],
   invalid: [
     {
+      code: "import { useState } from 'react'; String = (value) => expensive(value); useState(String(raw));",
+      errors: [{ messageId: 'useLazyInitialization' }],
+    },
+    {
       code: "import { build as make } from './build'; import { useState } from 'react'; useState(make());",
       errors: [{ messageId: 'useLazyInitialization' }],
     },

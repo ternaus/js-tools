@@ -30,11 +30,11 @@ function isCostlyCall(context, node) {
     return false;
   }
   const { callee } = node;
-  return !(
-    callee.type === 'Identifier' &&
-    COERCIONS.has(callee.name) &&
-    !reactImports.getVariable(context, callee)?.defs?.length
-  );
+  if (callee.type !== 'Identifier' || !COERCIONS.has(callee.name)) {
+    return true;
+  }
+  const variable = reactImports.getVariable(context, callee);
+  return Boolean(variable?.defs?.length) || reactImports.isReassigned(variable);
 }
 
 /** @type {import('eslint').Rule.RuleModule} */
