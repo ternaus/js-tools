@@ -35,6 +35,8 @@ Anything you write after `extends` wins:
 }
 ```
 
+`noDoneCallback` is off in `*.test.mjs`, because `node:test` passes a context to its callbacks.
+
 Playwright has no `it`, so the package expects `test` under `e2e/`, and Biome's default `it` elsewhere. Add an override if your Playwright tests live in another directory.
 
 ## What differs from `preset: all`

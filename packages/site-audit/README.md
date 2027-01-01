@@ -38,7 +38,7 @@ The exit code is 0 for a clean site, 1 when a check fails, and 2 when the audit 
 | `robots`      | The host's `/robots.txt` does not list the sitemap.                                                                                                                                                    |
 | `preflight`   | With `--against`: a URL in the published sitemap is missing from the candidate's sitemap and the candidate does not redirect it to a listed page.                                                      |
 
-An indexable page is an HTML page that is not `404.html`, not `noindex` and not a `<meta http-equiv="refresh">` redirect. Metadata checks apply to indexable pages. Links are checked on every HTML file of a directory, and on every sitemap page of a running site.
+A Google or Yandex ownership file at the root of a build (`google….html`, `yandex_….html`) is not a page. An indexable page is an HTML page that is not `404.html`, not `noindex` and not a `<meta http-equiv="refresh">` redirect. Metadata checks apply to indexable pages. Links are checked on every HTML file of a directory, and on every sitemap page of a running site.
 
 A running site cannot be listed, so there the audit finds unlisted pages only through links from listed ones. `preflight` compares sitemaps: files and pages that the published sitemap does not list are not compared.
 
@@ -61,6 +61,10 @@ export default {
   limits: { titleMax: 70, descriptionMin: 90, imageMaxBytes: 600_000 },
   ignore: ["google*", "drafts/**"], // URL paths relative to the base
   disable: ["robots"],
+  overrides: [{ pages: ["zh/**"], limits: { descriptionMin: 30 } }], // later entries win
+  hashRoutes: ["map/"], // JavaScript handles the anchors of these pages
+  ignoreImages: ["og/**"], // cards produced at request time
+  robotsMeta: ["robots"], // only these meta names make a page noindex
   trailingSlash: true, // the host serves a/index.html at a/; false: at a
   cleanUrls: true, // the host serves a.html at a
   checks: "audit-checks.mjs", // or an array of checks

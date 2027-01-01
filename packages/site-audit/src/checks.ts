@@ -9,9 +9,13 @@ export interface Limits {
   imageMaxBytes: number;
 }
 
+export type PageLimits = Partial<Pick<Limits, "titleMax" | "descriptionMin">>;
+
 export interface CheckContext {
   site: Site;
   limits: Limits;
+  /** The limits of one page, with the overrides that match it. */
+  limitsFor(url: string): Limits;
   /** Live release to compare the candidate with. */
   against?: string;
 }
@@ -41,7 +45,7 @@ function unique(
   label: string,
   lengthError: (length: number, limits: Limits) => string,
 ): Check {
-  return ({ site, limits }) => {
+  return ({ site, limitsFor }) => {
     const failures: Failure[] = [];
     const seen = new Map<string, string>();
     for (const { url, page } of indexable(site)) {
@@ -51,7 +55,7 @@ function unique(
         failures.push({ url, message: `has ${values.filter(Boolean).length === 0 ? "no" : values.length} ${label}` });
         continue;
       }
-      const problem = lengthError([...value].length, limits);
+      const problem = lengthError([...value].length, limitsFor(url));
       if (problem) {
         failures.push({ url, message: `${problem}: ${value}` });
       }
@@ -117,7 +121,7 @@ async function unlistedLinkedPages(site: Site): Promise<Failure[]> {
     if (resource.status !== 200 || !resource.html || !inside || site.sitemap.has(url) || site.ignored(url)) {
       return;
     }
-    const page = parseHtml(resource.body.toString("utf8"));
+    const page = site.parse(resource.body.toString("utf8"));
     const document = { url, page, notFoundPage: false, robotsHeader: resource.robotsHeader };
     if (!isContent(document) || isNoindex(document)) {
       return;
@@ -198,6 +202,9 @@ const ogImageCheck: Check = async ({ site, limits }) => {
       return { url, message: `og:image is not an absolute URL: ${image}` };
     }
     const href = new URL(image).href;
+    if (site.ignoredImage(href)) {
+      return;
+    }
     let problem = problems.get(href);
     if (!problem) {
       problem = inspect(href);
@@ -295,7 +302,7 @@ const linksCheck: Check = async ({ site }) => {
     if (problem) {
       return fail(problem);
     }
-    if (ids && !hasAnchor(ids, fragment ?? link.hash)) {
+    if (ids && !site.hashRoute(link.target) && !hasAnchor(ids, fragment ?? link.hash)) {
       return fail("dead anchor");
     }
   });

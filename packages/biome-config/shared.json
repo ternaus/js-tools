@@ -385,6 +385,16 @@
   },
   "overrides": [
     {
+      "includes": ["**/*.test.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDoneCallback": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["**/e2e/**"],
       "linter": {
         "rules": {

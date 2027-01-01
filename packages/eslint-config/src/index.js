@@ -53,6 +53,8 @@ export const base = Object.freeze([
   },
   js.configs.recommended,
   react.configs.flat.recommended,
+  // Only in the plugin's `all` preset, and Biome has no equivalent.
+  { name: "ternaus/react", rules: { "react/no-fetch-in-effect": "error" } },
   reactHooks.configs.flat["recommended-latest"],
 ]);
 

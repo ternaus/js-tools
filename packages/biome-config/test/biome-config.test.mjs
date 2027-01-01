@@ -34,6 +34,7 @@ before(async () => {
       "src/severity.js": "export const parse = (text) => parseInt(text, 10);\n",
       "src/exception.js": "export default function page() {\n  return process.env.SITE_NAME;\n}\n",
       "e2e/home.spec.js": 'it("loads", () => {});\n',
+      "node.test.mjs": 'import { it } from "node:test";\n\nit("loads", (context) => context.skip());\n',
     },
   });
 });
@@ -74,4 +75,8 @@ it("the project can override a rule", async () => {
 
 it("end-to-end tests are named with Playwright's `test`", () => {
   assert.ok(lint("e2e/home.spec.js").rules.includes("lint/style/useConsistentTestIt"));
+});
+
+it("a node:test context parameter is not a done callback", () => {
+  assert.ok(!lint("node.test.mjs").rules.includes("lint/suspicious/noDoneCallback"));
 });

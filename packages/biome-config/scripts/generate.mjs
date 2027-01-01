@@ -62,6 +62,8 @@ function configuration(levels) {
     linter: { domains: { test: "all" }, rules: { preset: "all", ...rules } },
     // Playwright has no `it`; elsewhere Biome's default stands.
     overrides: [
+      // `node:test` passes a context to its callbacks, which the rule takes for a `done` callback.
+      { includes: ["**/*.test.mjs"], linter: { rules: { style: { noDoneCallback: "off" } } } },
       {
         includes: ["**/e2e/**"],
         linter: {

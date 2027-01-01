@@ -9,6 +9,8 @@ export default function vitest({
       ...plugin.configs.recommended,
       files,
       languageOptions: { globals: plugin.environments.env.globals },
+      // `expect(value, message)` is Vitest API.
+      rules: { ...plugin.configs.recommended.rules, "vitest/valid-expect": ["error", { maxArgs: 2 }] },
     },
   ];
 }

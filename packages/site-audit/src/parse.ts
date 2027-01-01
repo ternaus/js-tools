@@ -21,7 +21,7 @@ export interface Page {
 /** The sitemap protocol's size limit, and the most the audit reads of any response. */
 export const MAX_BODY_BYTES = 50_000_000;
 
-const ROBOTS_META = new Set([
+export const ROBOTS_META: readonly string[] = [
   "robots",
   "googlebot",
   "bingbot",
@@ -31,18 +31,18 @@ const ROBOTS_META = new Set([
   "duckduckbot",
   "baiduspider",
   "applebot",
-]);
+];
 // `noindex` or `none` as a directive of its own, optionally after a crawler name; not `max-image-preview:none`.
 const NOINDEX = /(?:^|,)\s*(?:(?!max-|unavailable_after)[\w-]+\s*:\s*)?(?:noindex|none)\s*(?=,|$)/i;
 export const hasNoindex = (directives: string) => NOINDEX.test(directives);
 const REDIRECT_REFRESH = /;\s*url\s*=\s*['"]?([^'"]*)/i;
 
-function readMeta(page: Page, attributes: Record<string, string>): void {
+function readMeta(page: Page, attributes: Record<string, string>, robotsMeta: ReadonlySet<string>): void {
   const name = (attributes.name ?? "").toLowerCase();
   const content = attributes.content ?? "";
   if (name === "description") {
     page.descriptions.push(content.trim());
-  } else if (ROBOTS_META.has(name)) {
+  } else if (robotsMeta.has(name)) {
     page.noindex ||= hasNoindex(content);
   }
   if (attributes.property === "og:image") {
@@ -53,7 +53,12 @@ function readMeta(page: Page, attributes: Record<string, string>): void {
   }
 }
 
-function readElement(page: Page, tag: string, attributes: Record<string, string>): void {
+function readElement(
+  page: Page,
+  tag: string,
+  attributes: Record<string, string>,
+  robotsMeta: ReadonlySet<string>,
+): void {
   if (attributes.id) {
     page.ids.add(attributes.id);
   }
@@ -63,7 +68,7 @@ function readElement(page: Page, tag: string, attributes: Record<string, string>
   if ((tag === "a" || tag === "area") && attributes.href !== undefined) {
     page.links.push(attributes.href.trim());
   } else if (tag === "meta") {
-    readMeta(page, attributes);
+    readMeta(page, attributes, robotsMeta);
   } else if (tag === "link" && attributes.rel?.toLowerCase().split(/\s+/).includes("canonical")) {
     page.canonicals.push(attributes.href ?? "");
   } else if (tag === "base") {
@@ -73,7 +78,7 @@ function readElement(page: Page, tag: string, attributes: Record<string, string>
   }
 }
 
-export function parseHtml(html: string): Page {
+export function parseHtml(html: string, robotsMeta: ReadonlySet<string> = new Set(ROBOTS_META)): Page {
   const page: Page = {
     titles: [],
     descriptions: [],
@@ -101,7 +106,7 @@ export function parseHtml(html: string): Page {
       if (tag === "svg") {
         svgs += 1;
       }
-      readElement(page, tag, attributes);
+      readElement(page, tag, attributes, robotsMeta);
       if (tag === "title" && svgs === 0) {
         capture = "title";
         text = "";

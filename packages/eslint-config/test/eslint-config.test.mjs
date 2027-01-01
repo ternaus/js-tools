@@ -70,6 +70,11 @@ export function submit(): void {
 }
 `,
   "src/save.test.ts": `export {};
+declare function expect(value: number, message: string): { toBe: (expected: number) => void };
+declare function it(name: string, body: () => void): void;
+it('explains a failure', () => {
+  expect(1, 'why it failed').toBe(1);
+});
 // it('saves twice', () => {});
 `,
   // Biome's restriction rule bans nothing until configured, so the project's ban stays in ESLint.
@@ -126,6 +131,7 @@ it("a project's restrictions keep running", () => {
 
 it("the opt-in Vitest and Next.js rules report, and their warnings are errors", () => {
   assert.ok(messages.includes("src/save.test.ts: vitest/no-commented-out-tests 2"), messages.join("\n"));
+  assert.ok(!messages.some((message) => message.includes("vitest/valid-expect")), messages.join("\n"));
   // A warning in the Next.js config.
   assert.ok(messages.includes("src/card.tsx: @next/next/no-css-tags 2"), messages.join("\n"));
   assert.deepEqual(
@@ -150,6 +156,37 @@ it("Biome reports what ESLint leaves to it", () => {
   assert.equal(status, 1);
   assert.ok(categories.includes("lint/correctness/noUnusedVariables"), categories.join(", "));
   assert.ok(categories.includes("lint/a11y/useAltText"), categories.join(", "));
+});
+
+it("babel() parses TypeScript without typescript-eslint, and a fetch in an effect fails", async () => {
+  const plain = await packedConsumer({
+    packed: [packageRoot, biomeConfigRoot],
+    linked: linked([...REQUIRED, "@babel/core", "@babel/eslint-parser"]),
+    files: {
+      "eslint.config.mjs": `import ternaus from '@ternaus/eslint-config';
+import babel from '@ternaus/eslint-config/babel';
+
+export default ternaus({ ignores: ['report.mjs'] }, babel());
+`,
+      "report.mjs": REPORT,
+      "types.d.ts": "export declare const name: string;\n",
+      "identity.ts": "export const identity = <T>(value: T): T => value;\n",
+      "card.tsx": `import { useEffect, useState } from "react";
+export function Card(): unknown {
+  const [name, setName] = useState<string>("");
+  useEffect(() => {
+    fetch("/name").then(async (response) => setName(await response.text()));
+  }, []);
+  return <p>{name}</p>;
+}
+`,
+    },
+  });
+  try {
+    assert.deepEqual(report(plain.directory), ["card.tsx: react/no-fetch-in-effect 2"]);
+  } finally {
+    await plain.remove();
+  }
 });
 
 it("without the optional plugins the base config lints JavaScript", async () => {
