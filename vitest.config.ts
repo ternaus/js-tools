@@ -27,10 +27,6 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: "site-audit", root: "packages/site-audit" },
-      },
-      {
-        extends: true,
         plugins: [react()],
         test: { name: "openapi-react-query", root: "packages/openapi-react-query", environment: "jsdom" },
       },
