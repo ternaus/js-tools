@@ -23,6 +23,8 @@ for (const path of ["html-react-attribute-contract.md", "rules/no-invalid-html-a
   const file = new URL(path, siteRoot);
   writeFileSync(file, readFileSync(file, "utf8").replace(/\]\(\.\.\/(?:\.\.\/)?(lib|tests)\//g, `](${packageUrl}/$1/`));
 }
-const helpersRoot = new URL("../docs/openapi-typescript-helpers/", import.meta.url);
-mkdirSync(helpersRoot, { recursive: true });
-cpSync(new URL("../packages/openapi-typescript-helpers/README.md", import.meta.url), new URL("index.md", helpersRoot));
+for (const name of ["biome-config", "eslint-config", "openapi-typescript-helpers"]) {
+  const root = new URL(`../docs/${name}/`, import.meta.url);
+  mkdirSync(root, { recursive: true });
+  cpSync(new URL(`../packages/${name}/README.md`, import.meta.url), new URL("index.md", root));
+}

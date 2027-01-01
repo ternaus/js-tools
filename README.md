@@ -7,6 +7,8 @@ This workspace maintains a fork of [jsx-eslint/eslint-plugin-react](https://gith
 | Package                                                                    | Purpose                                            |
 | -------------------------------------------------------------------------- | -------------------------------------------------- |
 | [@ternaus/eslint-plugin-react](packages/eslint-plugin-react)               | React 19 rules for ESLint 10 alongside Biome       |
+| [@ternaus/biome-config](packages/biome-config)                             | Shared Biome configuration with every rule         |
+| [@ternaus/eslint-config](packages/eslint-config)                           | Shared ESLint config for what Biome does not check |
 | [@ternaus/openapi-typescript](packages/openapi-typescript)                 | Generate TypeScript types from OpenAPI 3.0 and 3.1 |
 | [@ternaus/openapi-fetch](packages/openapi-fetch)                           | Typed Fetch API client                             |
 | [@ternaus/openapi-react-query](packages/openapi-react-query)               | Typed TanStack Query client for React 19           |

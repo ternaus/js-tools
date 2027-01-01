@@ -8,6 +8,8 @@ const en = {
         text: "Packages",
         items: [
           { text: "ESLint rules for React 19", link: "/eslint-plugin-react/" },
+          { text: "Shared Biome config", link: "/biome-config/" },
+          { text: "Shared ESLint config", link: "/eslint-config/" },
           { text: "Generator", link: "/introduction" },
           { text: "Fetch client", link: "/openapi-fetch/" },
           { text: "React Query", link: "/openapi-react-query/" },
@@ -58,6 +60,13 @@ const en = {
           items: [
             { text: "Installation and config", link: "/eslint-plugin-react/" },
             { text: "Rules", link: "/eslint-plugin-react/rules/" },
+          ],
+        },
+        {
+          text: "Shared lint configs",
+          items: [
+            { text: "Biome", link: "/biome-config/" },
+            { text: "ESLint", link: "/eslint-config/" },
           ],
         },
         { text: "Type helpers", link: "/openapi-typescript-helpers/" },

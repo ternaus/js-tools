@@ -22,6 +22,8 @@ playwright-report/
 /output/
 /docs/eslint-plugin-react/
 /docs/openapi-typescript-helpers/
+/docs/biome-config/
+/docs/eslint-config/
 packages/openapi-fetch/examples/nextjs/next-env.d.ts
 packages/openapi-typescript/test/fixtures/cli-outputs/out/
 packages/openapi-typescript/test/fixtures/redocly/output/

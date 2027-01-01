@@ -1,0 +1,66 @@
+import js from "@eslint/js";
+import react from "@ternaus/eslint-plugin-react";
+import { defineConfig, globalIgnores } from "eslint/config";
+import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
+
+import owned from "./biome-owned.json" with { type: "json" };
+
+/** Every ESLint rule Biome reports, switched off. Keep it after the entries that enable rules. */
+export const biomeOwned = Object.freeze({
+  name: "ternaus/biome-owned",
+  rules: Object.freeze(Object.fromEntries(Object.keys(owned).map((rule) => [rule, "off"]))),
+});
+
+function asError(setting) {
+  const [severity, ...options] = Array.isArray(setting) ? setting : [setting];
+  if (severity !== "warn" && severity !== 1) {
+    return setting;
+  }
+  return Array.isArray(setting) ? ["error", ...options] : "error";
+}
+
+/** Turns every `warn` of the given config entries into `error`. */
+export function promoteWarnings(configs) {
+  return configs.map((config) =>
+    config.rules
+      ? {
+          ...config,
+          rules: Object.fromEntries(Object.entries(config.rules).map(([rule, setting]) => [rule, asError(setting)])),
+        }
+      : config,
+  );
+}
+
+/** Flattens configs, promotes their warnings and switches off what Biome owns. */
+export function finalize(...configs) {
+  return [...promoteWarnings(defineConfig(...configs)), biomeOwned];
+}
+
+export const base = Object.freeze([
+  {
+    name: "ternaus/linter-options",
+    linterOptions: { reportUnusedDisableDirectives: "error", reportUnusedInlineConfigs: "error" },
+  },
+  globalIgnores(["**/.next/**", "**/out/**", "**/dist/**", "**/coverage/**", "**/next-env.d.ts"], "ternaus/ignores"),
+  {
+    name: "ternaus/javascript",
+    files: ["**/*.{js,mjs,cjs,jsx}"],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+  js.configs.recommended,
+  react.configs.flat.recommended,
+  reactHooks.configs.flat["recommended-latest"],
+]);
+
+/**
+ * The shared base, the given configs, warnings as errors, and Biome's rules off.
+ *
+ * To turn a Biome-owned rule back on, append an entry to the returned array.
+ */
+export default function ternaus(...configs) {
+  return finalize(...base, ...configs);
+}

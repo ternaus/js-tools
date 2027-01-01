@@ -1,0 +1,172 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { after, before, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { packedConsumer } from "../../../scripts/packed-consumer.mjs";
+import { enabledRules } from "../../biome-config/scripts/generate.mjs";
+import owned from "../src/biome-owned.json" with { type: "json" };
+
+const require = createRequire(import.meta.url);
+const biome = require.resolve("@biomejs/biome/bin/biome");
+const packageRoot = fileURLToPath(new URL("../", import.meta.url));
+const biomeConfigRoot = fileURLToPath(new URL("../../biome-config/", import.meta.url));
+
+const REQUIRED = ["eslint", "@eslint/js", "globals", "eslint-plugin-react-hooks", "@ternaus/eslint-plugin-react"];
+const OPTIONAL = [
+  "typescript",
+  "typescript-eslint",
+  "@next/eslint-plugin-next",
+  "@vitest/eslint-plugin",
+  "eslint-plugin-playwright",
+];
+
+/** Runs ESLint inside a project and returns `file: rule severity` for every message. */
+const REPORT = `import { ESLint } from 'eslint';
+const results = await new ESLint().lintFiles(['.']);
+console.log(JSON.stringify(results.flatMap(({ filePath, messages }) =>
+  messages.map(({ ruleId, severity, message }) =>
+    \`\${filePath.slice(process.cwd().length + 1).replaceAll('\\\\', '/')}: \${ruleId ?? message} \${severity}\`))));
+`;
+
+const FILES = {
+  "biome.json": '{ "extends": ["@ternaus/biome-config/biome"] }\n',
+  "tsconfig.json":
+    '{ "compilerOptions": { "strict": true, "jsx": "preserve", "module": "esnext", "moduleResolution": "bundler", "noEmit": true }, "include": ["src", "e2e"] }\n',
+  "eslint.config.mjs": `import ternaus from '@ternaus/eslint-config';
+import next from '@ternaus/eslint-config/next';
+import playwright from '@ternaus/eslint-config/playwright';
+import typed from '@ternaus/eslint-config/typed';
+import vitest from '@ternaus/eslint-config/vitest';
+
+export default ternaus(
+  { ignores: ['report.mjs'] },
+  typed({ tsconfigRootDir: import.meta.dirname }),
+  next(),
+  vitest(),
+  playwright(),
+);
+`,
+  "report.mjs": REPORT,
+  // Biome owns the unused variable and the missing alt text; the href on a div belongs to ESLint.
+  "src/card.tsx": `export function Card() {
+  const unused = 1;
+  return (
+    <div href="/docs">
+      <img src="/a.png" />
+      <link rel="stylesheet" href="/card.css" />
+    </div>
+  );
+}
+`,
+  "src/save.ts": `export async function save(): Promise<void> {
+  await Promise.resolve();
+}
+export function submit(): void {
+  save();
+}
+`,
+  "src/save.test.ts": `export {};
+// it('saves twice', () => {});
+`,
+  "e2e/home.spec.ts": `export {};
+declare function test(name: string, body: (fixtures: { page: { pause: () => Promise<void> } }) => Promise<void>): void;
+test('home', async ({ page }) => {
+  await page.pause();
+});
+`,
+};
+
+let project;
+let messages;
+
+function linked(names) {
+  return Object.fromEntries(names.map((name) => [name, join(packageRoot, "node_modules", name)]));
+}
+
+function report(directory) {
+  return JSON.parse(execFileSync(process.execPath, ["report.mjs"], { cwd: directory, encoding: "utf8" }));
+}
+
+before(async () => {
+  project = await packedConsumer({
+    packed: [packageRoot, biomeConfigRoot],
+    linked: linked([...REQUIRED, ...OPTIONAL]),
+    files: FILES,
+  });
+  messages = report(project.directory);
+});
+
+after(() => project.remove());
+
+it("biome-owned.json is what the installed Biome and the shared Biome config give", () => {
+  assert.doesNotThrow(() =>
+    execFileSync(process.execPath, ["scripts/biome-owned.mjs", "--check"], { cwd: packageRoot }),
+  );
+});
+
+it("ESLint switches a rule off only when the shared Biome config enables its replacement", async () => {
+  const enabled = new Set(await enabledRules(project.directory));
+  const uncovered = Object.entries(owned).filter(([, rules]) => !rules.every((rule) => enabled.has(rule)));
+  assert.deepEqual(uncovered, []);
+  assert.ok(Object.keys(owned).includes("react-hooks/exhaustive-deps"));
+});
+
+it("ESLint reports what Biome does not, and leaves what Biome owns", () => {
+  assert.ok(messages.includes("src/card.tsx: react/no-invalid-html-attribute 2"), messages.join("\n"));
+  assert.ok(messages.includes("src/save.ts: @typescript-eslint/no-floating-promises 2"), messages.join("\n"));
+  assert.deepEqual(
+    messages.filter((message) => Object.keys(owned).some((rule) => message.includes(`: ${rule} `))),
+    [],
+  );
+});
+
+it("the opt-in Vitest and Next.js rules report, and their warnings are errors", () => {
+  assert.ok(messages.includes("src/save.test.ts: vitest/no-commented-out-tests 2"), messages.join("\n"));
+  // A warning in the Next.js config.
+  assert.ok(messages.includes("src/card.tsx: @next/next/no-css-tags 2"), messages.join("\n"));
+  assert.deepEqual(
+    messages.filter((message) => !message.endsWith(" 2")),
+    [],
+  );
+});
+
+it("the Playwright rules apply to end-to-end tests", () => {
+  assert.ok(
+    messages.some((message) => message.startsWith("e2e/home.spec.ts: playwright/")),
+    messages.join("\n"),
+  );
+});
+
+it("Biome reports what ESLint leaves to it", () => {
+  const { status, stdout } = spawnSync(process.execPath, [biome, "lint", "--reporter=json", "src/card.tsx"], {
+    cwd: project.directory,
+    encoding: "utf8",
+  });
+  const categories = JSON.parse(stdout).diagnostics.map(({ category }) => category);
+  assert.equal(status, 1);
+  assert.ok(categories.includes("lint/correctness/noUnusedVariables"), categories.join(", "));
+  assert.ok(categories.includes("lint/a11y/useAltText"), categories.join(", "));
+});
+
+it("without the optional plugins the base config lints JavaScript", async () => {
+  const plain = await packedConsumer({
+    packed: [packageRoot, biomeConfigRoot],
+    linked: linked(REQUIRED),
+    files: {
+      "eslint.config.mjs": `import ternaus from '@ternaus/eslint-config';
+
+export default ternaus({ ignores: ['report.mjs'] });
+`,
+      "report.mjs": REPORT,
+      "card.jsx": 'export const Card = () => <div href="/docs">{missing}</div>;\n',
+    },
+  });
+  try {
+    assert.deepEqual(report(plain.directory), ["card.jsx: react/no-invalid-html-attribute 2"]);
+  } finally {
+    await plain.remove();
+  }
+});

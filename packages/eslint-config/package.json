@@ -1,0 +1,114 @@
+{
+  "name": "@ternaus/eslint-config",
+  "version": "0.0.0",
+  "description": "Shared ESLint 10 flat config: what Biome does not check, with warnings as errors",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^24.15.0 || ^26.0.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./next": {
+      "types": "./src/next.d.ts",
+      "default": "./src/next.js"
+    },
+    "./playwright": {
+      "types": "./src/playwright.d.ts",
+      "default": "./src/playwright.js"
+    },
+    "./typed": {
+      "types": "./src/typed.d.ts",
+      "default": "./src/typed.js"
+    },
+    "./typescript": {
+      "types": "./src/typescript.d.ts",
+      "default": "./src/typescript.js"
+    },
+    "./vitest": {
+      "types": "./src/vitest.d.ts",
+      "default": "./src/vitest.js"
+    },
+    "./biome-owned.json": "./src/biome-owned.json",
+    "./package.json": "./package.json"
+  },
+  "types": "./src/index.d.ts",
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "generate": "node scripts/biome-owned.mjs",
+    "check:biome-owned": "node scripts/biome-owned.mjs --check",
+    "test": "pnpm run test:js && pnpm run test:exports",
+    "test:exports": "publint --strict",
+    "test:js": "node --test --test-timeout=600000 \"test/*.test.mjs\"",
+    "lint": "biome lint . --error-on-warnings"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ternaus/js-tools.git",
+    "directory": "packages/eslint-config"
+  },
+  "bugs": {
+    "url": "https://github.com/ternaus/js-tools/issues"
+  },
+  "homepage": "https://ternaus.github.io/js-tools/eslint-config/",
+  "keywords": [
+    "eslint",
+    "eslintconfig",
+    "biome"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@eslint/js": "^10.0.1",
+    "@ternaus/eslint-plugin-react": "workspace:^",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "@ternaus/biome-config": "workspace:^"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@next/eslint-plugin-next": "^16.5.3",
+    "@tanstack/eslint-plugin-query": "^5.109.0",
+    "@vitest/eslint-plugin": "^1.6.30",
+    "eslint": "10.17.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-playwright": "^2.12.3",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "eslint-plugin-testing-library": "7.16.3",
+    "eslint-plugin-unicorn": "^81.0.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0"
+  },
+  "peerDependencies": {
+    "@next/eslint-plugin-next": "^16.0.0",
+    "@vitest/eslint-plugin": "^1.6.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-playwright": "^2.12.0",
+    "typescript-eslint": "^8.76.0"
+  },
+  "peerDependenciesMeta": {
+    "@next/eslint-plugin-next": {
+      "optional": true
+    },
+    "@vitest/eslint-plugin": {
+      "optional": true
+    },
+    "eslint-plugin-playwright": {
+      "optional": true
+    },
+    "typescript-eslint": {
+      "optional": true
+    }
+  }
+}

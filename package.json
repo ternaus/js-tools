@@ -31,6 +31,8 @@
     "@changesets/cli": "3.2.0",
     "@playwright/test": "1.66.1",
     "@size-limit/preset-small-lib": "14.3.0",
+    "@ternaus/biome-config": "workspace:^",
+    "@ternaus/eslint-config": "workspace:^",
     "@types/node": "26.6.12",
     "@vitejs/plugin-react": "6.4.0",
     "eslint": "10.17.0",

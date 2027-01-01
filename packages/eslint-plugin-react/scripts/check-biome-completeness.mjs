@@ -4,16 +4,13 @@ import { readFile } from 'node:fs/promises';
 
 import { BIOME_RULE_EXCEPTIONS } from './biome-exceptions.mjs';
 
-const biomeText = await readFile(new URL('../../../biome.json', import.meta.url), 'utf8');
-const biomeConfig = JSON.parse(biomeText).overrides.find(({ includes }) =>
-  includes.includes('packages/eslint-plugin-react/**'),
-);
+const biomeConfig = JSON.parse(await readFile(new URL('../biome.json', import.meta.url), 'utf8'));
 const issues = [];
 
 function disabledBiomeRules(config) {
   return Object.entries(config.linter?.rules ?? {})
     .flatMap(([group, rules]) => {
-      if (group === 'preset' || typeof rules !== 'object' || rules === null) {
+      if (typeof rules !== 'object' || rules === null) {
         return [];
       }
       return Object.entries(rules)
@@ -23,11 +20,11 @@ function disabledBiomeRules(config) {
     .sort((left, right) => left.localeCompare(right));
 }
 
-if (biomeConfig.linter?.rules?.preset !== 'all') {
-  issues.push('Biome linter.rules.preset must be "all".');
+if (!biomeConfig.extends?.includes('@ternaus/biome-config/biome')) {
+  issues.push('Biome must extend "@ternaus/biome-config/biome", which enables every rule.');
 }
-if ('recommended' in (biomeConfig.linter?.rules ?? {})) {
-  issues.push('Biome linter.rules.recommended is deprecated; preset "all" includes the recommended rules.');
+if ('preset' in (biomeConfig.linter?.rules ?? {})) {
+  issues.push('Biome linter.rules.preset comes from @ternaus/biome-config; do not override it.');
 }
 for (const domain of ['react', 'test']) {
   if (biomeConfig.linter?.domains?.[domain] !== 'all') {
