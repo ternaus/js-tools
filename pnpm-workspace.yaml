@@ -5,8 +5,8 @@ packages:
 
 catalog:
   execa: 10.2.1
-  typescript: 7.0.2
-  vite: 8.4.2
+  typescript: 7.1.2
+  vite: 8.4.6
 
 allowBuilds:
   "@biomejs/biome": true
@@ -20,7 +20,7 @@ patchedDependencies:
   "@changesets/format@0.1.3": patches/@changesets__format@0.1.3.patch
 
 # Patched majors for the advisories in issue 25. mocha and test-exclude still declare the old ranges.
-# Remove once they ship https://github.com/mochajs/mocha/pull/6500 and https://github.com/istanbuljs/test-exclude/pull/79.
+# Remove once mocha accepts glob 15 and https://github.com/istanbuljs/test-exclude/pull/79 ships.
 overrides:
-  "glob@^13": ^14.0.6
-  "minimatch@^10": ^11.0.8
+  "glob@^13": ^15.0.14
+  "minimatch@^10": ^11.0.25

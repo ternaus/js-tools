@@ -11,14 +11,14 @@
   },
   "dependencies": {
     "@ternaus/openapi-fetch": "workspace:^",
-    "next": "^16.5.0",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "@ternaus/openapi-typescript": "workspace:^",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "typescript": "catalog:"
   },

@@ -11,6 +11,7 @@
     },
     "test-e2e": {
       "env": ["PORT"],
+      "passThroughEnv": ["CFFIXED_USER_HOME"],
       "dependsOn": ["build"]
     },
     "@example/openapi-fetch-nextjs#test-e2e": {

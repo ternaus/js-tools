@@ -53,14 +53,14 @@
     "test:fixtures": "tsc -p tsconfig.fixtures.json --noEmit"
   },
   "dependencies": {
-    "@redocly/openapi-core": "^2.87.0",
+    "@redocly/openapi-core": "^2.99.0",
     "@typescript/typescript6": "6.0.2",
     "change-case": "^5.4.4",
-    "yargs-parser": "^22.0.0"
+    "yargs-parser": "^22.0.1"
   },
   "devDependencies": {
     "execa": "catalog:",
-    "strip-ansi": "7.2.0"
+    "strip-ansi": "8.0.0"
   },
   "maintainers": [
     {

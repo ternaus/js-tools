@@ -55,16 +55,16 @@
     "@ternaus/openapi-typescript-helpers": "workspace:^"
   },
   "devDependencies": {
-    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-query": "5.109.0",
     "@ternaus/openapi-fetch": "workspace:^",
     "@ternaus/openapi-typescript": "workspace:^",
     "@testing-library/react": "16.3.3",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "msw": "3.0.9",
+    "msw": "3.0.13",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-error-boundary": "6.1.6"
+    "react-error-boundary": "6.1.7"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.80.0",
