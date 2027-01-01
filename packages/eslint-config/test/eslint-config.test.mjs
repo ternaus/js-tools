@@ -172,12 +172,13 @@ export default ternaus({ ignores: ['report.mjs'] });
   }
 });
 
-it("a rule stays on in ESLint when the project turns its Biome replacement off", async () => {
+/** Lints `code.js` (two parameters, `debugger`) in a project with the given `biome.jsonc` and returns the messages. */
+async function lintWithBiomeConfig(biomeConfig) {
   const consumer = await packedConsumer({
     packed: [packageRoot, biomeConfigRoot],
     linked: linked(REQUIRED),
     files: {
-      "biome.jsonc": '{ /* comment */ "linter": { "rules": { "complexity": { "useMaxParams": "off", }, }, }, }\n',
+      "biome.jsonc": biomeConfig,
       "eslint.config.mjs": `import ternaus from '@ternaus/eslint-config';
 
 export default ternaus({ ignores: ['report.mjs'] }, { rules: { 'max-params': ['error', 1], 'no-debugger': 'error' } });
@@ -187,8 +188,22 @@ export default ternaus({ ignores: ['report.mjs'] }, { rules: { 'max-params': ['e
     },
   });
   try {
-    assert.deepEqual(report(consumer.directory), ["code.js: max-params 2"]);
+    return report(consumer.directory);
   } finally {
     await consumer.remove();
   }
+}
+
+it("a rule stays on in ESLint when the project turns its Biome replacement off", async () => {
+  const config =
+    '{ /* comment */ "linter": { "rules": { "complexity": { "useMaxParams": "off", // reason\n }, }, }, }\n';
+  assert.deepEqual(await lintWithBiomeConfig(config), ["code.js: max-params 2"]);
+});
+
+it("rules turned off by a group preset or in an override stay on in ESLint", async () => {
+  const preset = '{ "linter": { "rules": { "suspicious": { "preset": "none" } } } }\n';
+  assert.deepEqual(await lintWithBiomeConfig(preset), ["code.js: no-debugger 2"]);
+  const override =
+    '{ "overrides": [{ "includes": ["**/*.js"], "linter": { "rules": { "complexity": { "useMaxParams": "off" } } } }] }\n';
+  assert.deepEqual(await lintWithBiomeConfig(override), ["code.js: max-params 2"]);
 });
