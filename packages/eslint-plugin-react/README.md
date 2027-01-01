@@ -20,7 +20,8 @@ This package is designed for projects using:
 Start with Biome's `all` preset. Add this plugin for React 19 contracts that
 Biome does not yet expose, such as invalid HTML attribute values, controlled
 form handlers, and React APIs removed in version 19. The `recommended` preset
-contains the entire supported package contract.
+is the supported baseline; `all` adds the checks listed in [Choose the checks
+you need](#choose-the-checks-you-need).
 
 React 18 and earlier, ESLint 9, and `.eslintrc*` files are not supported.
 
@@ -41,7 +42,7 @@ Install Biome, ESLint, and `@ternaus/eslint-plugin-react` as direct
 development dependencies:
 
 ```sh
-pnpm add --dev @biomejs/biome@'>=2.5.13' eslint@^10 @ternaus/eslint-plugin-react@9.0.1
+pnpm add --dev @biomejs/biome@'>=2.5.13' eslint@^10 @ternaus/eslint-plugin-react@9.0.3
 ```
 
 Enable Biome's `all` preset, including its React domain, as shown in [Use it
@@ -51,7 +52,7 @@ same published package with Yarn:
 ```json
 {
   "resolutions": {
-    "eslint-plugin-react": "npm:@ternaus/eslint-plugin-react@9.0.1"
+    "eslint-plugin-react": "npm:@ternaus/eslint-plugin-react@9.0.3"
   }
 }
 ```
@@ -110,8 +111,9 @@ export default defineConfig({
 });
 ```
 
-The available alias is `react/flat/recommended`. The same config is available
-for direct composition through `react.configs.flat.recommended`.
+The available aliases are `react/flat/recommended` and `react/flat/all`. The
+same configs are available for direct composition through
+`react.configs.flat`.
 
 Run both tools, then review and apply available automatic fixes:
 
@@ -145,7 +147,7 @@ The plugin is always registered as `react`, so rule IDs stay in the familiar
 | Config        | Active rules | Use it when                                                                                  |
 | ------------- | -----------: | -------------------------------------------------------------------------------------------- |
 | `recommended` |           19 | You want the supported baseline of React 19 contracts that Biome does not provide.           |
-| `all`         |           20 | You want every rule, including checks with a deliberately narrower static-analysis boundary. |
+| `all`         |           21 | You want every rule, including checks with a deliberately narrower static-analysis boundary. |
 <!-- rule-config-summary:end -->
 
 Use `recommended` for normal development. Use `all` when you also want checks

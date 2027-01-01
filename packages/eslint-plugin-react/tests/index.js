@@ -20,6 +20,7 @@ const ACTIVE_RULE_NAMES = [
   'no-add-transition-type-outside-transition',
   'no-deprecated',
   'no-direct-mutation-state',
+  'no-fetch-in-effect',
   'no-function-default-props',
   'no-implicit-ref-callback-return',
   'no-invalid-browser-call',
@@ -102,6 +103,7 @@ describe('React 19 rule surface', () => {
     assert.deepStrictEqual(plugin.configs.flat.all.rules, {
       ...plugin.configs.flat.recommended.rules,
       'react/no-add-transition-type-outside-transition': 'error',
+      'react/no-fetch-in-effect': 'error',
     });
   });
 
