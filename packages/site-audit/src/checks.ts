@@ -261,6 +261,8 @@ function hasAnchor(ids: Set<string>, hash: string): boolean {
 /** What a link needs to know about its target. */
 interface LinkTarget {
   problem?: string;
+  /** Served URL of the target, after redirects. */
+  url?: string;
   /** Anchors of an HTML target. */
   ids?: Set<string>;
   /** Fragment set by a redirect on the way to the target. */
@@ -272,7 +274,9 @@ async function inspectTarget(site: Site, url: string): Promise<LinkTarget> {
   if (resource.status !== 200) {
     return { problem: `broken link (${describeStatus(resource)})` };
   }
-  return resource.html ? { ids: parseHtml(resource.body.toString("utf8")).ids, fragment: resource.fragment } : {};
+  return resource.html
+    ? { url: resource.url, ids: parseHtml(resource.body.toString("utf8")).ids, fragment: resource.fragment }
+    : {};
 }
 
 const linksCheck: Check = async ({ site }) => {
@@ -298,11 +302,11 @@ const linksCheck: Check = async ({ site }) => {
       target = inspectTarget(site, link.target);
       targets.set(link.target, target);
     }
-    const { problem, ids, fragment } = await target;
+    const { problem, url, ids, fragment } = await target;
     if (problem) {
       return fail(problem);
     }
-    if (ids && !site.hashRoute(link.target) && !hasAnchor(ids, fragment ?? link.hash)) {
+    if (url && ids && !site.hashRoute(url) && !hasAnchor(ids, fragment ?? link.hash)) {
       return fail("dead anchor");
     }
   });

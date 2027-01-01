@@ -515,6 +515,9 @@ describe("options for real sites", () => {
     const files = about({ body: '<h1>About</h1><h2 id="team">Team</h2><a href="guide/#place">place</a>' });
     await expect(run(files)).resolves.toEqual(["links: /about dead anchor: guide/#place"]);
     await expect(run(files, { hashRoutes: ["guide/"] })).resolves.toEqual([]);
+    // The link names the slashless URL, which the host redirects to the page.
+    const redirected = about({ body: '<h1>About</h1><h2 id="team">Team</h2><a href="guide#place">place</a>' });
+    await expect(run(redirected, { hashRoutes: ["guide/"] })).resolves.toEqual([]);
   });
 
   it("does not read images produced at request time", async () => {
