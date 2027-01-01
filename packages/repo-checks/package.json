@@ -1,7 +1,7 @@
 {
   "name": "@ternaus/repo-checks",
   "description": "Repository checks for lint suppressions, Biome exceptions, and GitHub Actions workflow security.",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

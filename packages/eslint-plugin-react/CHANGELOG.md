@@ -1,5 +1,13 @@
 # @ternaus/eslint-plugin-react
 
+## 9.1.0
+
+### Minor Changes
+
+- [#64](https://github.com/ternaus/js-tools/pull/64) [`fadb8d6`](https://github.com/ternaus/js-tools/commit/fadb8d6b7277789c4e9d3f72fc1aa10478617bae) Thanks [@ternaus](https://github.com/ternaus)! - Add `react/no-fetch-in-effect`, which reports data loading with `fetch` inside `useEffect` and `useLayoutEffect`. It is enabled in the `all` config, not in `recommended`.
+
+  Rules that resolve React imports no longer rescan a binding's references on every call, which was quadratic in large modules.
+
 ## 9.0.3
 
 ### Patch Changes
