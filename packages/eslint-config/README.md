@@ -1,6 +1,6 @@
 # @ternaus/eslint-config
 
-ESLint 10 flat config for projects that lint with Biome. It switches off every ESLint rule Biome already reports, turns warnings into errors, and adds [`@ternaus/eslint-plugin-react`](https://github.com/ternaus/js-tools/tree/main/packages/eslint-plugin-react) and `eslint-plugin-react-hooks`.
+ESLint 10 flat config for projects that lint with Biome. It switches off every ESLint rule Biome already reports, turns warnings into errors, and adds [`@ternaus/eslint-plugin-react`](https://github.com/ternaus/js-tools/tree/main/packages/eslint-plugin-react) (recommended rules and `react/no-fetch-in-effect`) and `eslint-plugin-react-hooks`.
 
 Use it together with [`@ternaus/biome-config`](https://github.com/ternaus/js-tools/tree/main/packages/biome-config). The rules it switches off are checked by Biome only when Biome runs with that configuration.
 
@@ -19,15 +19,16 @@ export default ternaus();
 
 This lints JavaScript and JSX. Everything else is opt-in, and each entry needs its own plugin installed:
 
-| Import                              | Adds                                 | Install                          |
-| ----------------------------------- | ------------------------------------ | -------------------------------- |
-| `@ternaus/eslint-config/typescript` | TypeScript without type information  | `typescript-eslint` `typescript` |
-| `@ternaus/eslint-config/typed`      | Type-checked TypeScript rules        | `typescript-eslint` `typescript` |
-| `@ternaus/eslint-config/next`       | Next.js Core Web Vitals              | `@next/eslint-plugin-next`       |
-| `@ternaus/eslint-config/vitest`     | Vitest recommended, in test files    | `@vitest/eslint-plugin`          |
-| `@ternaus/eslint-config/playwright` | Playwright recommended, under `e2e/` | `eslint-plugin-playwright`       |
+| Import                              | Adds                                 | Install                              |
+| ----------------------------------- | ------------------------------------ | ------------------------------------ |
+| `@ternaus/eslint-config/typescript` | TypeScript without type information  | `typescript-eslint` `typescript`     |
+| `@ternaus/eslint-config/typed`      | Type-checked TypeScript rules        | `typescript-eslint` `typescript`     |
+| `@ternaus/eslint-config/babel`      | TypeScript parsing through Babel     | `@babel/eslint-parser` `@babel/core` |
+| `@ternaus/eslint-config/next`       | Next.js Core Web Vitals              | `@next/eslint-plugin-next`           |
+| `@ternaus/eslint-config/vitest`     | Vitest recommended, in test files    | `@vitest/eslint-plugin`              |
+| `@ternaus/eslint-config/playwright` | Playwright recommended, under `e2e/` | `eslint-plugin-playwright`           |
 
-`typescript-eslint` does not support TypeScript 7 yet; install TypeScript 6 for linting.
+`typescript-eslint` does not support TypeScript 7 yet. Install TypeScript 6 for linting, or, on TypeScript 7, use `babel()`, which parses TypeScript but adds no TypeScript rules.
 
 ```js
 import ternaus from "@ternaus/eslint-config";

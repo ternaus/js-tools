@@ -1,5 +1,5 @@
 import { lookup } from "node:dns/promises";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { BlockList, isIP, isIPv6 } from "node:net";
 import path from "node:path";
 import { MAX_BODY_BYTES } from "./parse.js";
@@ -78,7 +78,9 @@ export async function directorySource(directory: string, options: DirectoryOptio
     } else if (cleanUrls) {
       route = file.replace(/\.html$/, "");
     }
-    return new URL(root + route.split("/").map(encodeURIComponent).join("/")).href;
+    // `@`, `:` or `,` stay literal, as hosts serve them. These characters `new URL` would read as syntax,
+    // turn into `/` or trim.
+    return new URL(root + route.replace(/[%?#\\\s\p{Cc}]/gu, encodeURIComponent)).href;
   }
 
   function findFile(route: string): string | undefined {
@@ -111,7 +113,12 @@ export async function directorySource(directory: string, options: DirectoryOptio
       }
       const html = file.endsWith(".html");
       const served = html ? servedUrl(file) : href;
-      return { status: 200, url: served, redirected: served !== target.href, html, body: await readFile(absolute) };
+      const oversized = (await stat(absolute)).size > MAX_BODY_BYTES;
+      if (oversized && html) {
+        return { ...notFound(url), status: 0, error: `page is over ${MAX_BODY_BYTES} bytes` };
+      }
+      const body = oversized ? Buffer.alloc(0) : await readFile(absolute);
+      return { status: 200, url: served, redirected: served !== target.href, html, body, oversized };
     },
   };
 }

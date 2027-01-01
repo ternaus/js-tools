@@ -476,3 +476,73 @@ describe("configuration", () => {
     vi.restoreAllMocks();
   });
 });
+
+describe("options for real sites", () => {
+  it("keeps the characters a host serves literally in a route", async () => {
+    const files = site({
+      "p/@scope/a,b/index.html": page("p/@scope/a,b/"),
+      "sitemap.xml": sitemap([ROOT, `${ROOT}guide/`, `${ROOT}about`, `${ROOT}p/@scope/a,b/`]),
+    });
+    await expect(run(files)).resolves.toEqual([]);
+  });
+
+  it("encodes the characters a URL would trim or rewrite", async () => {
+    // Windows reads a backslash as a path separator, so a file name cannot hold one there.
+    const names: Record<string, string> = { "space ": "space%20" };
+    if (process.platform !== "win32") {
+      names["back\\slash"] = "back%5Cslash";
+    }
+    const routes = Object.values(names);
+    const files = site({
+      ...Object.fromEntries(Object.entries(names).map(([name, route]) => [`${name}.html`, page(route)])),
+      "sitemap.xml": sitemap([ROOT, `${ROOT}guide/`, `${ROOT}about`, ...routes.map((route) => ROOT + route)]),
+    });
+    await expect(run(files)).resolves.toEqual([]);
+  });
+
+  it("does not audit ownership files", async () => {
+    const files = site({ "yandex_0123456789abcdef.html": "<html><body>Verification</body></html>" });
+    await expect(run(files)).resolves.toEqual([]);
+  });
+
+  it("applies the size limit to a directory", async () => {
+    const files = site({ "sitemap.xml": Buffer.alloc(50_000_001) });
+    await expect(run(files, { disable: ["robots"] })).resolves.toContain(
+      "sitemap: /sitemap.xml sitemap is over 50000000 bytes",
+    );
+  });
+
+  it("overrides title and description limits for matching pages", async () => {
+    const files = about({ description: "x".repeat(40) });
+    await expect(run(files, { overrides: [{ pages: ["about"], limits: { descriptionMin: 40 } }] })).resolves.toEqual(
+      [],
+    );
+    await expect(run(files, { overrides: [{ pages: ["guide/"], limits: { descriptionMin: 40 } }] })).resolves.toEqual([
+      expect.stringContaining("the minimum is 90"),
+    ]);
+    await expect(run(files, { overrides: [{ pages: [], limits: { imageMaxBytes: 1 } as object }] })).rejects.toThrow(
+      'Unknown override limit "imageMaxBytes"',
+    );
+  });
+
+  it("does not check anchors that JavaScript handles", async () => {
+    const files = about({ body: '<h1>About</h1><h2 id="team">Team</h2><a href="guide/#place">place</a>' });
+    await expect(run(files)).resolves.toEqual(["links: /about dead anchor: guide/#place"]);
+    await expect(run(files, { hashRoutes: ["guide/"] })).resolves.toEqual([]);
+    // The link names the slashless URL, which the host redirects to the page.
+    const redirected = about({ body: '<h1>About</h1><h2 id="team">Team</h2><a href="guide#place">place</a>' });
+    await expect(run(redirected, { hashRoutes: ["guide/"] })).resolves.toEqual([]);
+  });
+
+  it("does not read images produced at request time", async () => {
+    const files = about({ image: `${ROOT}og/about.png` });
+    await expect(run(files)).resolves.toEqual([expect.stringContaining("answers HTTP 404")]);
+    await expect(run(files, { ignoreImages: ["og/**"] })).resolves.toEqual([]);
+  });
+
+  it("counts only the chosen robots meta names", async () => {
+    const files = about({ head: '<meta name="googlebot" content="noindex">' });
+    await expect(run(files)).resolves.toEqual(["noindex: /about is in the sitemap but is noindex"]);
+    await expect(run(files, { robotsMeta: ["robots"] })).resolves.toEqual([]);
+  });
+});

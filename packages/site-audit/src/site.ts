@@ -36,6 +36,12 @@ export interface Site {
   /** In directory mode every HTML file; in live mode every sitemap page that answers 200. */
   documents: Document[];
   ignored(url: string): boolean;
+  /** The anchors of this page are read by its JavaScript. */
+  hashRoute(url: string): boolean;
+  /** This og:image is produced at request time, so its file is not checked. */
+  ignoredImage(url: string): boolean;
+  /** Parses a page with the site's robots meta names. */
+  parse(html: string): Page;
 }
 
 export interface SiteOptions {
@@ -44,9 +50,15 @@ export interface SiteOptions {
   ignore: string[];
   trailingSlash: boolean;
   cleanUrls: boolean;
+  hashRoutes: string[];
+  ignoreImages: string[];
+  robotsMeta: readonly string[];
 }
 
 const CONCURRENCY = 16;
+
+/** Search engines prescribe the content of these ownership files, so they are not pages. */
+const VERIFICATION_FILE = /^(google[0-9a-f]+|yandex_[0-9a-f]+)\.html$/;
 
 export async function mapConcurrent<T, R>(items: Iterable<T>, run: (item: T) => Promise<R>): Promise<R[]> {
   const queue = [...items];
@@ -67,7 +79,7 @@ export function describeStatus(resource: Resource): string {
   return resource.status === 0 ? `request failed (${resource.error})` : `HTTP ${resource.status}`;
 }
 
-export function ignoreMatcher(root: string, patterns: string[]): (url: string) => boolean {
+export function routeMatcher(root: string, patterns: string[]): (url: string) => boolean {
   return (url) => {
     if (!url.startsWith(root)) {
       return false;
@@ -131,7 +143,9 @@ export async function readSitemap(
 
 export async function loadSite(options: SiteOptions, target: { dir: string } | { url: string }): Promise<Site> {
   const { root } = options;
-  const ignored = ignoreMatcher(root, options.ignore);
+  const ignored = routeMatcher(root, options.ignore);
+  const robotsMeta = new Set(options.robotsMeta.map((name) => name.toLowerCase()));
+  const parse = (html: string) => parseHtml(html, robotsMeta);
   let directory: DirectorySource | undefined;
   let source: Source;
   if ("dir" in target) {
@@ -146,14 +160,14 @@ export async function loadSite(options: SiteOptions, target: { dir: string } | {
 
   const toDocument = (resource: Resource, url: string, notFoundPage: boolean): Document => ({
     url,
-    page: parseHtml(resource.body.toString("utf8")),
+    page: parse(resource.body.toString("utf8")),
     notFoundPage,
     robotsHeader: resource.robotsHeader,
   });
 
   let documents: Document[];
   if (directory) {
-    const files = directory.documents.filter(([url]) => !ignored(url));
+    const files = directory.documents.filter(([url, file]) => !(ignored(url) || VERIFICATION_FILE.test(file)));
     documents = await mapConcurrent(files, async ([url, file]) =>
       toDocument(await directory.get(url), url, file === "404.html" || file.endsWith("/404.html")),
     );
@@ -188,5 +202,8 @@ export async function loadSite(options: SiteOptions, target: { dir: string } | {
     sitemapErrors: errors,
     documents,
     ignored,
+    hashRoute: routeMatcher(root, options.hashRoutes),
+    ignoredImage: routeMatcher(root, options.ignoreImages),
+    parse,
   };
 }

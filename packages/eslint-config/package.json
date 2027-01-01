@@ -12,6 +12,10 @@
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
     },
+    "./babel": {
+      "types": "./src/babel.d.ts",
+      "default": "./src/babel.js"
+    },
     "./next": {
       "types": "./src/next.d.ts",
       "default": "./src/next.js"
@@ -76,6 +80,8 @@
     "@ternaus/biome-config": "workspace:^"
   },
   "devDependencies": {
+    "@babel/core": "^8.1.8",
+    "@babel/eslint-parser": "^8.1.8",
     "@biomejs/biome": "2.6.12",
     "@next/eslint-plugin-next": "^16.5.3",
     "@tanstack/eslint-plugin-query": "^5.109.0",
@@ -91,6 +97,8 @@
     "typescript-eslint": "^8.79.0"
   },
   "peerDependencies": {
+    "@babel/eslint-parser": "^8.0.0",
+    "@biomejs/biome": "~2.6.12",
     "@next/eslint-plugin-next": "^16.0.0",
     "@vitest/eslint-plugin": "^1.6.0",
     "eslint": "^10.0.0",
@@ -98,6 +106,9 @@
     "typescript-eslint": "^8.76.0"
   },
   "peerDependenciesMeta": {
+    "@babel/eslint-parser": {
+      "optional": true
+    },
     "@next/eslint-plugin-next": {
       "optional": true
     },
