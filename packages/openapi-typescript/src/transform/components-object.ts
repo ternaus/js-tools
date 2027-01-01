@@ -2,7 +2,7 @@ import { performance } from "node:perf_hooks";
 import ts from "@typescript/typescript6";
 import * as changeCase from "change-case";
 import { addJSDocComment, NEVER, QUESTION_TOKEN, tsModifiers, tsPropertyIndex } from "../lib/ts.js";
-import { createRef, debug, getEntries } from "../lib/utils.js";
+import { createRef, debug, getEntries, RESERVED_NAMES } from "../lib/utils.js";
 import type { ComponentsObject, GlobalContext, SchemaObject, TransformNodeOptions } from "../types.js";
 import transformHeaderObject from "./header-object.js";
 import transformMediaTypeObject from "./media-type-object.js";
@@ -111,13 +111,6 @@ export default function transformComponentsObject(componentsObject: ComponentsOb
   return [ts.factory.createTypeLiteralNode(type), ...rootTypeAliases(aliases, ctx)];
 }
 
-/** Names an alias must not take: the generated declarations and the types they refer to. */
-const RESERVED_ALIASES = (
-  "paths webhooks components operations $defs ApiPaths " +
-  "Blob Exclude Extract Omit Readonly ReadonlyArray Record " +
-  "FlattenedDeepRequired WithRequired $Read $Write Readable Writable " +
-  "any bigint boolean never null number object string symbol undefined unknown"
-).split(" ");
 const NON_IDENTIFIER_RE = /[^$\p{ID_Continue}]+/gu;
 const IDENTIFIER_START_RE = /^[$_\p{ID_Start}]/u;
 
@@ -128,7 +121,7 @@ function rootTypeAliases(
   aliases: { section: ComponentTransforms; name: string }[],
   ctx: GlobalContext,
 ): ts.TypeAliasDeclaration[] {
-  const used = new Set(RESERVED_ALIASES);
+  const used = new Set(RESERVED_NAMES);
   for (const node of ctx.injectFooter) {
     if (ts.isEnumDeclaration(node)) {
       used.add(node.name.text);

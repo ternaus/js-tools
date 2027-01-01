@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { execa } from "execa";
 import openapiTS, { astToString } from "../src/index.js";
 import type { OpenAPITSOptions } from "../src/types.js";
@@ -171,4 +171,49 @@ test("declares an inherited discriminator property once", async () => {
   expect(output).not.toContain("kind: unknown");
   expect(output).toContain('kind: "W";');
   expect(output).not.toContain('kind: "V";');
+});
+
+test.each(["parameters", "requestBody"])("applies response defaults below names like %s", async (name) => {
+  const schema = { type: "object", properties: { a: { type: "string", default: "x" } } };
+  const operation = { responses: { 200: { description: "ok", content: { "application/json": { schema } } } } };
+  const document = {
+    openapi: "3.2.0",
+    info: { title: "t", version: "1" },
+    paths: { [`/${name}`]: { get: operation, additionalOperations: { [name]: operation } } },
+    webhooks: { [name]: { get: operation } },
+    components: { pathItems: { [name]: { get: operation } }, responses: { [name]: operation.responses[200] } },
+  };
+  const output = astToString(await openapiTS(document as never, { silent: true }));
+  expect(output).toContain("a: string;");
+  expect(output).not.toContain("a?: string;");
+});
+
+test("keeps root type names that are reserved words compilable", async () => {
+  const words = ["class", "default", "void", "await", "yield", "interface"];
+  const output = await generate(Object.fromEntries(words.map((word) => [word, { type: "string" }])), {
+    rootTypes: true,
+    rootTypesNoSchemaPrefix: true,
+    rootTypesKeepCasing: true,
+  });
+  for (const word of words) {
+    expect(output).toContain(`export type ${word}_2 = components['schemas']['${word}'];`);
+  }
+});
+
+test("does not give --enum declarations the names of generated helpers", async () => {
+  const names = ["WithRequired", "FlattenedDeepRequired", "ReadonlyArray", "Record"];
+  const schemas = Object.fromEntries(names.map((name) => [name, { type: "string", enum: ["a"] }]));
+  const output = await generate(schemas, { enum: true });
+  for (const name of names) {
+    expect(output).toContain(`export enum ${name}_2 {`);
+  }
+});
+
+test.each([false, true])("resolves $refs inside a directory URL cwd (trailing slash: %s)", async (slash) => {
+  await inDirectory({ "s.json": { type: "string" } }, async (_exec, directory) => {
+    const document = { ...spec, components: { schemas: { A: { $ref: "s.json" } } } };
+    const cwd = pathToFileURL(slash ? `${directory}/` : directory);
+    const output = astToString(await openapiTS(document as never, { silent: true, cwd }));
+    expect(output).toMatch(/: string;/);
+  });
 });

@@ -46,10 +46,25 @@ export function isRequestPath(path = ""): boolean {
     return second === "parameters" || second === "requestBodies";
   }
   // after the path, webhook or path item name come only OpenAPI keywords, until responses or content
-  const segments = root === "components" ? rest.slice(1) : rest;
+  let segments = root === "components" ? rest.slice(1) : rest;
+  // the method name of an additional operation is not a keyword either
+  if (segments[0] === "additionalOperations") {
+    segments = segments.slice(2);
+  }
   const keyword = segments.find((s) => ["parameters", "requestBody", "responses", "content"].includes(s));
   return keyword === "parameters" || keyword === "requestBody";
 }
+
+/** Names a generated type must not take: reserved words, the generated declarations and the types they refer to. */
+export const RESERVED_NAMES = (
+  "paths webhooks components operations $defs ApiPaths " +
+  "Blob Exclude Extract Omit Readonly ReadonlyArray Record " +
+  "FlattenedDeepRequired WithRequired $Read $Write Readable Writable " +
+  "any bigint boolean never null number object string symbol undefined unknown " +
+  "break case catch class const continue debugger default delete do else enum export extends false finally for " +
+  "function if import in instanceof new return super switch this throw true try typeof var void while with " +
+  "implements interface let package private protected public static yield await"
+).split(" ");
 
 const declarations = new WeakMap<ts.Node[], Map<string, { node: ts.Node; signature: string }>>();
 
@@ -68,7 +83,7 @@ export function declareUnique<T extends ts.Node>(
   }
   let names = declarations.get(footer);
   if (!names) {
-    names = new Map();
+    names = new Map(RESERVED_NAMES.map((name) => [name, { node, signature: "" }]));
     declarations.set(footer, names);
   }
   const base = (named.name as ts.Identifier).text;

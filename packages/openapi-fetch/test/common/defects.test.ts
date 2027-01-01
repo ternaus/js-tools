@@ -64,6 +64,22 @@ describe("form-urlencoded body", () => {
       ["at", "1970-01-01T00:00:00.000Z"],
     ]);
   });
+
+  it("applies the same rules to [name, value] pairs", () => {
+    const headers = { "Content-Type": "application/x-www-form-urlencoded" };
+    const pairs = [
+      ["a", null],
+      ["o", { k: 1 }],
+      ["t", ["x", undefined]],
+    ];
+    expect(defaultBodySerializer(pairs, headers)).toBe("o=%7B%22k%22%3A1%7D&t=x");
+  });
+
+  it("sends an object with a non-function toJSON as JSON", () => {
+    const headers = { "Content-Type": "application/x-www-form-urlencoded" };
+    const body = { o: { toJSON: "literal" } };
+    expect(defaultBodySerializer(body, headers)).toBe(String(new URLSearchParams({ o: '{"toJSON":"literal"}' })));
+  });
 });
 
 describe("bodies that fetch encodes itself", () => {
@@ -84,6 +100,16 @@ describe("bodies that fetch encodes itself", () => {
 });
 
 describe("serialized body types", () => {
+  it("keeps the JSON Content-Type when a custom serializer encodes an object to bytes", async () => {
+    const request = await observe((client) =>
+      client.POST("/form", {
+        body: { a: 1 },
+        bodySerializer: (body) => new TextEncoder().encode(JSON.stringify(body)),
+      }),
+    );
+    expect(request.headers.get("Content-Type")).toBe("application/json");
+  });
+
   it("adds no Content-Type to a Blob from a custom serializer", async () => {
     const request = await observe((client) =>
       client.POST("/form", { body: {}, bodySerializer: () => new Blob(["x"]) }),
@@ -102,7 +128,7 @@ describe("serialized body types", () => {
 
   it("streams a ReadableStream body", async () => {
     const body = new Blob(["hi"]).stream();
-    const request = await observe((client) => client.POST("/form", { body, duplex: "half" } as never));
+    const request = await observe((client) => client.POST("/form", { body, duplex: "half" }));
     expect(await request.text()).toBe("hi");
   });
 });
@@ -125,6 +151,11 @@ describe("query strings", () => {
 });
 
 describe("dot segments", () => {
+  it.each(["/a/../{id}", "/a/%2e/{id}"])("rejects a literal one in the endpoint path %s", async (path) => {
+    const client = createObservedClient({}, async () => Response.json("ok"));
+    await expect(client.GET(path as never, { params: { path: { id: "1" } } } as never)).rejects.toThrow("dot segment");
+  });
+
   it.each(["./api", "../api", "https://api.example/./v1"])("allows them in baseUrl %s", async (baseUrl) => {
     const urls: string[] = [];
     const record = (url: string) => {

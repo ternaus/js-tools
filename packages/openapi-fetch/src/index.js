@@ -633,16 +633,16 @@ export function defaultBodySerializer(body, headers) {
  * OpenAPI form defaults: null and undefined fields are omitted, arrays repeat the field, objects are JSON.
  */
 function serializeFormBody(body) {
-  // strings, URLSearchParams and `[name, value]` pairs are already form fields
+  // a string is already a form; objects, URLSearchParams and `[name, value]` lists are fields
   const fields =
-    typeof body !== "object" || body?.[Symbol.iterator]
+    typeof body !== "object"
       ? body
-      : Object.entries(body ?? {}).flatMap(([name, value]) =>
+      : [...(body?.[Symbol.iterator] ? body : Object.entries(body ?? {}))].flatMap(([name, value]) =>
           [value]
             .flat()
             .filter((item) => item != null)
             .map((item) => {
-              const json = item.toJSON?.() ?? item;
+              const json = typeof item.toJSON === "function" ? item.toJSON() : item;
               return [name, typeof json === "object" ? JSON.stringify(json) : json];
             }),
         );
@@ -656,6 +656,10 @@ function serializeFormBody(body) {
 export function createFinalURL(pathname, options) {
   let finalURL = `${options.baseUrl}${pathname}`;
   if (options.params?.path) {
+    // the serializer only sees the joined URL, so literal dot segments of the endpoint are rejected here
+    if (options.pathSerializer === defaultPathSerializer && pathname.split("/").some((s) => DOT_SEGMENT_RE.test(s))) {
+      throw new Error("Invalid path dot segment.");
+    }
     finalURL = options.pathSerializer(finalURL, options.params.path);
   }
   // `in: querystring` excludes `in: query`: do not hand the custom serializer an empty object for it

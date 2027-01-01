@@ -188,7 +188,7 @@ const client = createClient({
 
 ## bodySerializer
 
-The default serializer preserves `FormData`, `Blob`, `URLSearchParams`, `ArrayBuffer`, typed arrays and `ReadableStream`, URL-encodes bodies with `application/x-www-form-urlencoded`, and sends string bodies unchanged for `text/*`. A stream body also needs `duplex: "half"` in the request options. The client adds no `Content-Type` for these binary and form bodies. Other bodies use `JSON.stringify`, including scalar strings sent as JSON. Content-Type matching ignores case and parameters such as `charset`.
+The default serializer preserves `FormData`, `Blob`, `URLSearchParams`, `ArrayBuffer`, typed arrays and `ReadableStream`, URL-encodes bodies with `application/x-www-form-urlencoded`, and sends string bodies unchanged for `text/*`. A stream body also needs `duplex: "half"` in the request options. The client adds no `Content-Type` for these binary and form bodies. A custom `bodySerializer` that turns another value into bytes or a stream keeps the `application/json` default, so set `Content-Type` yourself when the bytes are not JSON. Other bodies use `JSON.stringify`, including scalar strings sent as JSON. Content-Type matching ignores case and parameters such as `charset`.
 
 A custom `bodySerializer(body, headers)` receives the merged user headers before the default Content-Type is added. For example, use `FormData` for a multipart request:
 
