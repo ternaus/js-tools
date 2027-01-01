@@ -1,5 +1,16 @@
 # @ternaus/eslint-config
 
+## 0.2.0
+
+### Minor Changes
+
+- [#72](https://github.com/ternaus/js-tools/pull/72) [`5641e67`](https://github.com/ternaus/js-tools/commit/5641e678697d6d33f1ab161013efd8a63774455d) Thanks [@ternaus](https://github.com/ternaus)! - Report `react/no-fetch-in-effect`, and add `@ternaus/eslint-config/babel` to parse TypeScript 7. Allow Vitest's `expect(value, message)`, and declare the `@biomejs/biome` peer that `biome-config` needs.
+
+### Patch Changes
+
+- Updated dependencies [[`5641e67`](https://github.com/ternaus/js-tools/commit/5641e678697d6d33f1ab161013efd8a63774455d)]:
+  - @ternaus/biome-config@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
