@@ -1,3 +1,7 @@
+---
+description: "openapi-react-query の useQuery フックでデータを取得する方法です。クエリキーの構成、クエリオプションの渡し方、スキーマから推論される data と error の型を説明します。"
+---
+
 # useQuery
 
 `useQuery` メソッドを使用すると、react-query 本来の [useQuery](https://tanstack.com/query/latest/docs/framework/react/guides/queries) を利用できます。

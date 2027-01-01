@@ -1,3 +1,7 @@
+---
+description: "React Suspense と openapi-react-query の useSuspenseQuery フックでデータを読み込む方法です。クエリキー、オプション、スキーマから推論される型を説明します。"
+---
+
 # useSuspenseQuery
 
 `useSuspenseQuery` メソッドを使用すると、react-query 本来の [useSuspenseQuery](https://tanstack.com/query/latest/docs/framework/react/guides/suspense) を利用できます。

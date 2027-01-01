@@ -1,3 +1,7 @@
+---
+description: "Build type-safe TanStack Query options with queryOptions and pass them to useQuery, useQueries, prefetching or fetchQuery."
+---
+
 # queryOptions
 
 The `queryOptions` method allows you to construct type-safe [Query Options](https://tanstack.com/query/latest/docs/framework/react/guides/query-options).

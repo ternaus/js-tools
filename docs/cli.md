@@ -1,3 +1,7 @@
+---
+description: "Command-line reference for @ternaus/openapi-typescript: convert one or many OpenAPI schemas to TypeScript types, with every flag."
+---
+
 # CLI
 
 The CLI is the most common way to use openapi-typescript. The CLI can parse JSON and YAML, and even validates your schemas using the [Redocly CLI](https://redocly.com/docs/cli/commands/lint/). It can parse local and remote schemas (and even supports basic auth).

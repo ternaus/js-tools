@@ -1,3 +1,7 @@
+---
+description: "@ternaus/openapi-typescript のコマンドラインリファレンスです。単一または複数の OpenAPI スキーマを TypeScript の型に変換する方法と、利用できるすべてのフラグを説明します。"
+---
+
 # CLI
 
 CLI は、openapi-typescript を使用する最も一般的な方法です。CLI は JSON および YAML を解析でき、[Redocly CLI](https://redocly.com/docs/cli/commands/lint/) を使用してスキーマを検証することもできます。ローカルおよびリモートのスキーマを解析可能です（基本認証もサポートしています）。

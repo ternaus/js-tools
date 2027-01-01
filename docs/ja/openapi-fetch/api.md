@@ -1,3 +1,7 @@
+---
+description: "openapi-fetch の API リファレンスです。createClient のオプション、リクエストのパラメータ、レスポンスの解析方法、シリアライザー、パスベースのクライアントについて説明します。"
+---
+
 # API
 
 ## createClient

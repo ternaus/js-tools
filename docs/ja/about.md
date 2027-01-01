@@ -1,3 +1,7 @@
+---
+description: "openapi-typescript の目標、元のプロジェクトと作者、機能の範囲、ライセンス、および @ternaus フォークの保守方針について説明します。OpenAPI スキーマから実行時の依存がない TypeScript 型を生成します。"
+---
+
 # openapi-typescriptについて
 
 ## プロジェクトの目標

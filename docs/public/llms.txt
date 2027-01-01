@@ -9,6 +9,7 @@
 - [openapi-fetch](https://ternaus.github.io/js-tools/openapi-fetch/): Type-safe Fetch client.
 - [openapi-react-query](https://ternaus.github.io/js-tools/openapi-react-query/): React Query client for OpenAPI.
 - [Type helpers](https://ternaus.github.io/js-tools/openapi-typescript-helpers/): Shared OpenAPI helper types.
+- [Site audit](https://ternaus.github.io/js-tools/site-audit/): Release checks for a static build or live website.
 
 ## Guides
 

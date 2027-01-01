@@ -1,3 +1,7 @@
+---
+description: "Send POST, PUT, PATCH and DELETE requests with the typed useMutation hook of openapi-react-query, with typed data and errors."
+---
+
 # useMutation
 
 The `useMutation` method allows you to use the original [useMutation](https://tanstack.com/query/latest/docs/framework/react/guides/mutations).

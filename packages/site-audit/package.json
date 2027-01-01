@@ -1,0 +1,69 @@
+{
+  "name": "@ternaus/site-audit",
+  "description": "Audit a built static site or a live URL: sitemap, canonicals, metadata, social cards, links and release preflight.",
+  "version": "0.0.0",
+  "author": {
+    "name": "Vladimir Iglovikov",
+    "url": "https://github.com/ternaus"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "site-audit": "bin/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "homepage": "https://ternaus.github.io/js-tools/site-audit/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ternaus/js-tools.git",
+    "directory": "packages/site-audit"
+  },
+  "bugs": {
+    "url": "https://github.com/ternaus/js-tools/issues"
+  },
+  "keywords": [
+    "seo",
+    "audit",
+    "sitemap",
+    "canonical",
+    "open-graph",
+    "links",
+    "static-site"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.mjs",
+    "format": "biome format . --write",
+    "lint": "pnpm run lint:js && pnpm run typecheck",
+    "lint:js": "biome lint . --error-on-warnings",
+    "prepack": "pnpm run build",
+    "test": "pnpm run test:js && pnpm run test:exports",
+    "test:js": "vitest run --config ../../vitest.config.ts --project site-audit",
+    "test:exports": "publint --strict",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "htmlparser2": "^12.0.0"
+  },
+  "engines": {
+    "node": "^24.15.0 || ^26.0.0"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

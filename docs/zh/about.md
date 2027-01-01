@@ -1,3 +1,7 @@
+---
+description: "介绍 openapi-typescript 的项目目标、原始项目与作者、功能范围、许可证，以及 @ternaus 分支的维护方式。它根据 OpenAPI 模式生成没有任何运行时依赖的 TypeScript 类型，可以在任何安装了 Node.js 的环境中运行。"
+---
+
 # 关于 openapi-typescript
 
 ## 项目目标

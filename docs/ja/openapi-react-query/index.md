@@ -1,4 +1,8 @@
-# Introduction
+---
+description: "openapi-react-query は React 19 向けの型安全な TanStack Query クライアントです。リクエストとレスポンスの型は OpenAPI スキーマから推論されるため、手動で型を指定する必要がありません。"
+---
+
+# はじめに
 
 openapi-react-queryは、[@tanstack/react-query](https://tanstack.com/query/latest/docs/framework/react/overview) と連携してOpenAPIスキーマを扱うための型安全なクライアントです。
 

@@ -1,3 +1,7 @@
+---
+description: "openapi-fetch 的 API 参考：createClient 的全部配置项、路径参数和查询参数的写法、响应的解析方式、自定义序列化器、请求体处理，以及基于路径的客户端写法和对应的类型说明。"
+---
+
 # API
 
 ## createClient
@@ -189,7 +193,7 @@ onRequest(req, options) {
 | 名称      |        类型         | 描述                                                                                                                                                                                |
 | :-------- | :-----------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `req`     | `MiddlewareRequest` | 带有 `schemaPath`（OpenAPI 路径名）和 `params`（[params](../../openapi-fetch/api.md#fetch-options) 对象）的标准 [Request](https://developer.mozilla.org/en-US/docs/Web/API/Request) |
-| `options` |   `MergedOptions`   | [createClient](../../openapi-fetch/api.md#create-client) 选项 + [fetch 覆盖](../../openapi-fetch/api.md#fetch-options) 的组合                                                       |
+| `options` |   `MergedOptions`   | [createClient](../../openapi-fetch/api.md#createclient) 选项 + [fetch 覆盖](../../openapi-fetch/api.md#fetch-options) 的组合                                                        |
 
 它期望的结果要么是：
 
@@ -206,10 +210,10 @@ onResponse(res, options) {
 
 `onResponse()` 也接受 2 个参数：
 
-| 名称      |        类型         | 描述                                                                                                                          |
-| :-------- | :-----------------: | :---------------------------------------------------------------------------------------------------------------------------- |
-| `req`     | `MiddlewareRequest` | 一个标准的 [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response)。                                            |
-| `options` |   `MergedOptions`   | [createClient](../../openapi-fetch/api.md#create-client) 选项 + [fetch 覆盖](../../openapi-fetch/api.md#fetch-options) 的组合 |
+| 名称      |        类型         | 描述                                                                                                                         |
+| :-------- | :-----------------: | :--------------------------------------------------------------------------------------------------------------------------- |
+| `req`     | `MiddlewareRequest` | 一个标准的 [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response)。                                           |
+| `options` |   `MergedOptions`   | [createClient](../../openapi-fetch/api.md#createclient) 选项 + [fetch 覆盖](../../openapi-fetch/api.md#fetch-options) 的组合 |
 
 它期望的结果要么是：
 

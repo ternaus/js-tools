@@ -72,7 +72,13 @@ const shared: UserConfig<DefaultTheme.Config> = {
     const section = route
       .split("/")
       .find((part) =>
-        ["openapi-fetch", "openapi-react-query", "openapi-typescript-helpers", "eslint-plugin-react"].includes(part),
+        [
+          "openapi-fetch",
+          "openapi-react-query",
+          "openapi-typescript-helpers",
+          "eslint-plugin-react",
+          "site-audit",
+        ].includes(part),
       );
     const language = route.startsWith("ja/") ? "日本語" : route.startsWith("zh/") ? "简体中文" : "";
     const title = route
@@ -87,7 +93,8 @@ const shared: UserConfig<DefaultTheme.Config> = {
   },
   transformHead({ pageData }) {
     const route = pageData.relativePath.replace(/(^|\/)index\.md$/, "").replace(/\.md$/, "");
-    const url = `${siteUrl}${siteBase}/${route}`;
+    // Section indexes live at a trailing slash; GitHub Pages redirects the bare form to it.
+    const url = `${siteUrl}${siteBase}/${pageData.relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "")}`;
     return [
       ["link", { rel: "canonical", href: url }],
       ["meta", { property: "og:title", content: `${pageData.title} | @ternaus/js-tools` }],

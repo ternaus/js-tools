@@ -1,3 +1,7 @@
+---
+description: "@ternaus/openapi-fetch 是一个类型安全的 Fetch 客户端，根据 OpenAPI 类型定义自动推断请求参数和响应数据的类型。本页介绍安装方法、基本用法、错误处理以及支持的运行环境。"
+---
+
 <img src="/assets/openapi-fetch.svg" alt="@ternaus/openapi-fetch" width="216" height="40" />
 
 # TypeScript 的类型安全 Fetch 客户端
@@ -28,7 +32,7 @@ await client.PUT("/blogposts", {
 
 `data`和`error`经过类型检查，并将其类型暴露给VS Code（以及任何其他支持TypeScript的IDE）的智能感知。同样，请求`body`也将检查其字段，如果缺少任何必需的参数或存在类型不匹配，则会出错。
 
-`GET()`、`PUT()`、`POST()`等是对原生 [fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) 的轻量包装（您可以 [替换为任何调用](api.md#create-client)）。
+`GET()`、`PUT()`、`POST()`等是对原生 [fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) 的轻量包装（您可以 [替换为任何调用](api.md#createclient)）。
 
 请注意，没有泛型，也没有手动类型化。您的端点的请求和响应已自动推断。这对于端点的类型安全性是一个巨大的改进，因为**每个手动断言都可能导致错误**！这消除了以下所有问题：
 

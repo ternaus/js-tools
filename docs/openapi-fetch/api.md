@@ -1,3 +1,7 @@
+---
+description: "API reference for openapi-fetch: createClient options, request parameters, response parsing, serializers and the path-based client."
+---
+
 # API
 
 ## createClient

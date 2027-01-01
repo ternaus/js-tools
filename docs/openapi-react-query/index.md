@@ -1,3 +1,7 @@
+---
+description: "openapi-react-query is a typed TanStack Query client for React 19 whose requests and responses come from your OpenAPI schema."
+---
+
 # Introduction
 
 Fork of [openapi-react-query in openapi-ts/openapi-typescript](https://github.com/openapi-ts/openapi-typescript/tree/main/packages/openapi-react-query), maintained by [Vladimir Iglovikov](https://github.com/ternaus). Original authorship and MIT license notices are preserved.

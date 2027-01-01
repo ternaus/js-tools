@@ -1,0 +1,6 @@
+{
+  "dir": ".vitepress/dist",
+  "origin": "https://ternaus.github.io",
+  "base": "/js-tools/",
+  "ignore": ["google*"]
+}

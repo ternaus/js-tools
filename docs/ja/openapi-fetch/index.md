@@ -28,7 +28,7 @@ await client.PUT("/blogposts", {
 
 `data` と `error` は型チェックが行われ、VS Code や他の TypeScript 対応 IDE で Intellisense による補完が利用可能です。同様に、リクエストの `body` もフィールドが型チェックされ、必要なパラメータが不足している場合や型の不一致がある場合にはエラーが発生します。
 
-`GET()`, `PUT()`, `POST()` などは、ネイティブの [fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) の薄いラッパーとして動作します（[任意の呼び出しに変更することも可能です](../../openapi-fetch/api.md#create-client)）。
+`GET()`, `PUT()`, `POST()` などは、ネイティブの [fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) の薄いラッパーとして動作します（[任意の呼び出しに変更することも可能です](../../openapi-fetch/api.md#createclient)）。
 
 ここで重要なのは、ジェネリクスや手動の型指定が一切不要で、エンドポイントのリクエストとレスポンスが自動的に推論されることです。これは、エンドポイントの型安全性を大幅に向上させます。なぜなら、**手動でのアサーションはバグの原因となり得るからです**！これにより、次のような問題がすべて解消されます：
 

@@ -1,3 +1,7 @@
+---
+description: "Write openapi-fetch middleware that reads or changes requests and responses, adds authentication headers, logs and handles errors."
+---
+
 # Middleware & Auth
 
 Middleware allows you to modify either the request, response, or both for all fetches as well as handling errors thrown by `fetch`. One of the most common usecases is authentication, but can also be used for logging/telemetry, throwing errors, or handling specific edge cases.
