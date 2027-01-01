@@ -487,10 +487,15 @@ describe("options for real sites", () => {
   });
 
   it("encodes the characters a URL would trim or rewrite", async () => {
+    // Windows reads a backslash as a path separator, so a file name cannot hold one there.
+    const names: Record<string, string> = { "space ": "space%20" };
+    if (process.platform !== "win32") {
+      names["back\\slash"] = "back%5Cslash";
+    }
+    const routes = Object.values(names);
     const files = site({
-      "space .html": page("space%20"),
-      "back\\slash.html": page("back%5Cslash"),
-      "sitemap.xml": sitemap([ROOT, `${ROOT}guide/`, `${ROOT}about`, `${ROOT}space%20`, `${ROOT}back%5Cslash`]),
+      ...Object.fromEntries(Object.entries(names).map(([name, route]) => [`${name}.html`, page(route)])),
+      "sitemap.xml": sitemap([ROOT, `${ROOT}guide/`, `${ROOT}about`, ...routes.map((route) => ROOT + route)]),
     });
     await expect(run(files)).resolves.toEqual([]);
   });
