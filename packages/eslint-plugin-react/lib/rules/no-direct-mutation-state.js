@@ -1,3 +1,4 @@
+import ast from '../util/ast.js';
 import docsUrl from '../util/docsUrl.js';
 import reactComponents from '../util/reactComponents.js';
 
@@ -6,24 +7,31 @@ const messages = {
 };
 
 function isThisStateMember(node) {
-  return (
-    node.type === 'MemberExpression' &&
-    !node.computed &&
-    node.object.type === 'ThisExpression' &&
-    node.property.type === 'Identifier' &&
-    node.property.name === 'state'
-  );
+  return node.object.type === 'ThisExpression' && ast.getStaticName(node.property, node.computed) === 'state';
 }
 
-function mutatesThisState(node) {
-  let current = node;
-  while (current.type === 'MemberExpression') {
-    if (isThisStateMember(current)) {
-      return true;
-    }
-    current = current.object;
+// `target` is whatever is written to or deleted: a member, a destructuring pattern, or a wrapper around either.
+function mutatesThisState(target) {
+  switch (target?.type) {
+    case 'MemberExpression':
+      return isThisStateMember(target) || mutatesThisState(target.object);
+    case 'ArrayPattern':
+      return target.elements.some(mutatesThisState);
+    case 'ObjectPattern':
+      return target.properties.some((property) => mutatesThisState(property.value ?? property));
+    case 'AssignmentPattern':
+      return mutatesThisState(target.left);
+    case 'RestElement':
+      return mutatesThisState(target.argument);
+    case 'ChainExpression':
+    case 'TSAsExpression':
+    case 'TSNonNullExpression':
+    case 'TSSatisfiesExpression':
+    case 'TSTypeAssertion':
+      return mutatesThisState(target.expression);
+    default:
+      return false;
   }
-  return false;
 }
 
 function getReactClass(context, node) {
@@ -90,6 +98,12 @@ const exported = {
       },
       UpdateExpression(node) {
         reportIfStateMutation(node, node.argument);
+      },
+      'UnaryExpression[operator="delete"]'(node) {
+        reportIfStateMutation(node, node.argument);
+      },
+      'ForInStatement, ForOfStatement'(node) {
+        reportIfStateMutation(node, node.left);
       },
     };
   },

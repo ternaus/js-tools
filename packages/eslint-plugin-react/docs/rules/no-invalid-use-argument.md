@@ -34,7 +34,7 @@ literals, unary expressions, inline functions, and unshadowed `undefined`,
 `NaN`, and `Infinity`. It does not evaluate code or follow value aliases.
 
 Unknown values, object literals, arrays, regular expressions, arbitrary
-function calls, spread arguments, computed member calls, and optional calls
+function calls, spread arguments, dynamic member calls, and optional calls
 are skipped. Objects can implement thenables or represent another supported
 resource, so the rule does not impose a closed list of valid object shapes.
 

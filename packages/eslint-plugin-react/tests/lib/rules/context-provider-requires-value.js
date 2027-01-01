@@ -33,10 +33,12 @@ ruleTester.run('context-provider-requires-value', rule, {
     `${context} import { createElement } from "react"; createElement(Theme, { ...props });`,
     `${context} import { createElement } from "react"; createElement(Theme, { [key]: value });`,
     `${context} import { createElement } from "react"; createElement(Theme, { value: undefined });`,
-    `${context} import { createElement } from "react"; createElement(Theme["Provider"], null);`,
+    `${context} import { createElement } from "react"; createElement(Theme[Provider], null);`,
     `${context} React.createElement(Theme, null);`,
   ],
   invalid: [
+    `${context} import { createElement } from "react"; createElement(Theme["Provider"], null);`,
+    `${context} import * as React from "react"; React["createElement"](Theme, null);`,
     `${context} import { createElement } from "react"; createElement(Theme, undefined, child);`,
     `${context} import * as React from "react"; React.createElement(Theme.Provider, undefined, child);`,
     `${context} <Theme />;`,

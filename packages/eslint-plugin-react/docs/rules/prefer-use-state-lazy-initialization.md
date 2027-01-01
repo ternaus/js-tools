@@ -20,9 +20,15 @@ lazy form avoids eagerly recomputing it on later renders. See React's
 
 The rule reports a statically identifiable React `useState` call when its
 first argument contains a function call that runs eagerly. It follows named
-imports, including aliases, and `React.useState`. It does not execute code,
-perform type-flow analysis, or report a user-defined function that merely has
-the same name.
+imports, including aliases, and `React.useState`.
+
+An argument that calls a hook (`useStore()`, `use(promise)`) is not reported,
+because a hook has to run on every render and cannot move into an initializer
+function. An aliased import of a hook counts as a hook. The global `Boolean()`, `Number()`, and `String()` coercions are not
+reported by themselves; a call inside their argument still is.
+
+The rule does not execute code, perform type-flow analysis, or report a
+user-defined function that merely has the same name.
 
 Examples of **incorrect** code for this rule:
 

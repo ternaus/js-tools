@@ -1,13 +1,19 @@
+import ast from './ast.js';
 import reactImports from './reactImports.js';
 
 function getPropertyName(property) {
   if (property.type !== 'Property') {
     return undefined;
   }
-  if (!property.computed && property.key.type === 'Identifier') {
-    return property.key.name;
-  }
-  return property.key.type === 'Literal' && typeof property.key.value === 'string' ? property.key.value : undefined;
+  return ast.getStaticName(property.key, property.computed);
+}
+
+/** `Context.Provider` names the same provider as `Context`. */
+function getProviderContext(node) {
+  const isProvider =
+    (node?.type === 'JSXMemberExpression' && node.property.name === 'Provider') ||
+    (node?.type === 'MemberExpression' && ast.getStaticName(node.property, node.computed) === 'Provider');
+  return isProvider ? node.object : node;
 }
 
 function getCreateElementProps(context, node) {
@@ -68,6 +74,6 @@ function isHtmlNamespace(context, node) {
   return true;
 }
 
-const exported = { getPropertyName, getCreateElementProps, getJsxProps, isHtmlNamespace };
+const exported = { getPropertyName, getProviderContext, getCreateElementProps, getJsxProps, isHtmlNamespace };
 export default exported;
 export { exported as 'module.exports' };

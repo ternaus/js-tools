@@ -14,7 +14,7 @@ function isKnownFunction(context, node) {
   }
   const variable = reactImports.getVariable(context, node);
   const definition = variable?.defs?.[0];
-  if (variable?.references.some((reference) => reference.isWrite() && !reference.init)) {
+  if (reactImports.isReassigned(variable)) {
     return false;
   }
   if (definition?.type === 'FunctionName' && definition.node.type === 'FunctionDeclaration') {

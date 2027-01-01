@@ -34,5 +34,8 @@ class Profile extends Component {
 }
 ```
 
+Methods and class fields holding a function are checked, including computed
+names written as a string or a template without substitutions.
+
 This is a narrow rule for React class lifecycles. It does not inspect function
 components, object literals, custom base classes, or arbitrary identifiers.

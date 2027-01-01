@@ -13,6 +13,7 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('no-deprecated', rule, {
   valid: [
+    { code: "const { [render]: show } = require('react-dom'); show(element, root);" },
     'const ReactDOM = { render() {} }; ReactDOM.render(<App />, root);',
     'const findDOMNode = () => null; findDOMNode(instance);',
     "function require() { return { render() {} }; } const ReactDOM = require('react-dom'); ReactDOM.render(<App />, root);",
@@ -35,6 +36,14 @@ ruleTester.run('no-deprecated', rule, {
     `,
   ],
   invalid: [
+    {
+      code: "import ReactDOM from 'react-dom'; ReactDOM['render'](element, root);",
+      errors: [{ messageId: 'removed' }],
+    },
+    {
+      code: "const { 'render': show } = require('react-dom'); show(element, root);",
+      errors: [{ messageId: 'removed' }],
+    },
     {
       code: "import * as ReactDOM from 'react-dom'; ReactDOM.render(<App />, root);",
       errors: [{ messageId: 'removed', data: { api: 'ReactDOM.render', replacement: 'createRoot' } }],

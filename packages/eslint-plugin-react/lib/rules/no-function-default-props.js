@@ -1,3 +1,4 @@
+import ast from '../util/ast.js';
 import docsUrl from '../util/docsUrl.js';
 import reactComponents from '../util/reactComponents.js';
 
@@ -11,7 +12,8 @@ const exported = {
       url: docsUrl('no-function-default-props'),
     },
     messages: {
-      defaultProps: 'React 19 ignores defaultProps on function components. Use a default parameter instead.',
+      defaultProps:
+        'React 19 ignores defaultProps on function, memo, and forwardRef components. Use a default parameter instead.',
     },
     schema: [],
   },
@@ -21,11 +23,9 @@ const exported = {
       AssignmentExpression(node) {
         if (
           node.left.type !== 'MemberExpression' ||
-          node.left.computed ||
           node.left.object.type !== 'Identifier' ||
-          node.left.property.type !== 'Identifier' ||
-          node.left.property.name !== 'defaultProps' ||
-          !reactComponents.getFunctionComponent(context, node.left.object)
+          ast.getStaticName(node.left.property, node.left.computed) !== 'defaultProps' ||
+          !reactComponents.isComponentBinding(context, node.left.object)
         ) {
           return;
         }

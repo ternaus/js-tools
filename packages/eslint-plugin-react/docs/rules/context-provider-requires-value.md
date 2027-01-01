@@ -44,8 +44,10 @@ are imported React `createElement` calls with a missing, `null`, unshadowed
 `undefined`, or object-literal props argument. Named imports, aliases of React
 imports, namespace imports, and static CommonJS imports are recognized.
 
-Imported application contexts, mutable bindings, context aliases, computed
-member access, unknown props, spreads, and computed object keys are skipped.
+A computed member or key written as a string, such as `Context['Provider']` or
+`React['createElement']`, is read like dot access. Imported application
+contexts, mutable bindings, context aliases, dynamic member access, unknown
+props, spreads, and dynamic object keys are skipped.
 The rule resolves lexical bindings, so a parameter shadowing the context name
 is not treated as the original context. `Context.Consumer` is not a provider.
 
