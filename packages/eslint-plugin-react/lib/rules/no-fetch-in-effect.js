@@ -128,15 +128,22 @@ function getInvokedFunctions(context, node) {
   return candidates.map((candidate) => resolveFunction(context, candidate)).filter(Boolean);
 }
 
+const optionObjects = new WeakMap();
+
 /** Whether `identifier` is only ever handed to fetch, so nothing can change the object it names. */
 function isOnlyFetchOptions(context, identifier) {
-  return reactImports.getVariable(context, identifier)?.references.every(({ identifier: use, init }) => {
-    const call = use.parent;
-    return (
-      init ||
-      (call.type === 'CallExpression' && call.arguments[1] === use && getGlobalName(context, call.callee) === 'fetch')
-    );
-  });
+  const variable = reactImports.getVariable(context, identifier);
+  if (!optionObjects.has(variable)) {
+    const onlyFetch = variable?.references.every(({ identifier: use, init }) => {
+      const call = use.parent;
+      return (
+        init ||
+        (call.type === 'CallExpression' && call.arguments[1] === use && getGlobalName(context, call.callee) === 'fetch')
+      );
+    });
+    optionObjects.set(variable ?? identifier, onlyFetch);
+  }
+  return optionObjects.get(variable);
 }
 
 /** The literal `method` a request is sure to use; undefined when there is none or something may override it. */

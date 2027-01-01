@@ -14,8 +14,19 @@ function getVariable(context, identifier) {
   return null;
 }
 
+// One scan per binding: a function or import can have as many references as the module has calls.
+const reassignments = new WeakMap();
+
 function isReassigned(variable) {
-  return variable?.references.some((reference) => reference.isWrite() && !reference.init) ?? false;
+  if (!variable) {
+    return false;
+  }
+  let reassigned = reassignments.get(variable);
+  if (reassigned === undefined) {
+    reassigned = variable.references.some((reference) => reference.isWrite() && !reference.init);
+    reassignments.set(variable, reassigned);
+  }
+  return reassigned;
 }
 
 function getRequiredModule(context, init) {
