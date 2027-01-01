@@ -200,6 +200,19 @@ it("a rule stays on in ESLint when the project turns its Biome replacement off",
   assert.deepEqual(await lintWithBiomeConfig(config), ["code.js: max-params 2"]);
 });
 
+it("a null group, a disabled JavaScript linter or recommended: false keep ESLint's rules on", async () => {
+  assert.deepEqual(await lintWithBiomeConfig('{ "linter": { "rules": { "complexity": null } } }\n'), []);
+  const disabled = '{ "javascript": { "linter": { "enabled": false } } }\n';
+  assert.deepEqual(await lintWithBiomeConfig(disabled), ["code.js: max-params 2", "code.js: no-debugger 2"]);
+  const recommended = '{ "linter": { "rules": { "suspicious": { "recommended": false } } } }\n';
+  assert.deepEqual(await lintWithBiomeConfig(recommended), ["code.js: no-debugger 2"]);
+});
+
+it("a group enabled as a whole wins over a global preset of none", async () => {
+  const config = '{ "linter": { "rules": { "preset": "none", "suspicious": "error" } } }\n';
+  assert.deepEqual(await lintWithBiomeConfig(config), ["code.js: max-params 2"]);
+});
+
 it("rules turned off by a group preset or in an override stay on in ESLint", async () => {
   const preset = '{ "linter": { "rules": { "suspicious": { "preset": "none" } } } }\n';
   assert.deepEqual(await lintWithBiomeConfig(preset), ["code.js: no-debugger 2"]);
