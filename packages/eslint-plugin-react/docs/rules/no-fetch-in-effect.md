@@ -56,11 +56,12 @@ handler is not reported.
 Default `true`. Skips a request that writes and does not read the answer, such
 as an analytics beacon. Both conditions must hold:
 
-- `method` is a literal `POST`, `PUT`, `PATCH`, or `DELETE`, written in the call
-  or in a `const` options object;
+- `method` is a literal `POST`, `PUT`, `PATCH`, or `DELETE` that nothing can
+  override: no spread or unreadable computed key follows it, and an options
+  object named by a `const` is used only as an argument of `fetch`;
 - the result is discarded: a plain statement, `await` or `void` without an
   assignment, or a chain of `catch`, `finally`, and `then` whose success
-  callback takes no argument.
+  callback cannot see the response (no parameters and no use of `arguments`).
 
 ```js
 useEffect(() => {
@@ -81,17 +82,18 @@ The effect hook must be imported from `react`; aliases, namespace imports, and
 
 The rule follows functions that the effect runs:
 
-- the callback itself, inline or named;
+- the callback itself, inline, named, or wrapped in `useCallback`;
 - functions declared in the same file and called, including through other
   functions, immediately invoked functions, and functions wrapped in
-  `useCallback` or `useEffectEvent`;
-- callbacks passed to `then`, `catch`, `finally`, array methods such as `map`
-  and `forEach`, `new Promise`, `startTransition`, timers, and
+  `useCallback` or `useEffectEvent`, also through `call` and `apply`;
+- the callback argument of `then` (both), `catch`, `finally`, array methods such
+  as `map`, `forEach`, and `sort`, `new Promise`, `startTransition`, timers, and
   `queueMicrotask`.
 
 A function that is only defined or registered is not followed: event listeners,
 observer and subscription callbacks, `on*` assignments, and the cleanup
-function returned by the effect. Imported functions, object and class methods,
+function returned by the effect. Instance field initializers run on
+construction and are not attributed to the effect. Imported functions, object and class methods,
 reassigned bindings, and aliases of `fetch` or of a function are not followed
 either. Array and promise methods are recognized by name, not by receiver type.
 

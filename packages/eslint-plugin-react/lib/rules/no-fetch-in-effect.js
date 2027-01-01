@@ -21,13 +21,19 @@ const CALLBACK_METHODS = new Set([
   'finally',
   'find',
   'findIndex',
+  'findLast',
+  'findLastIndex',
   'flatMap',
   'forEach',
   'map',
   'reduce',
+  'reduceRight',
   'some',
+  'sort',
   'then',
+  'toSorted',
 ]);
+const INDIRECT_CALLS = new Set(['apply', 'call']);
 const PROMISE_METHODS = new Set(['catch', 'finally', 'then']);
 const WRITE_METHODS = new Set(['DELETE', 'PATCH', 'POST', 'PUT']);
 
@@ -39,12 +45,17 @@ function unwrap(node) {
   return current;
 }
 
+/** The function whose execution runs `node`; null at module level and in instance fields, which run on construction. */
 function enclosingFunction(node) {
-  let current = node.parent;
-  while (current && !ast.isFunction(current)) {
-    current = current.parent;
+  let current = node;
+  while (current.parent && !ast.isFunction(current.parent)) {
+    const { parent } = current;
+    if (/^(?:Accessor|Property)Definition$/u.test(parent.type) && !parent.static && parent.value === current) {
+      return null;
+    }
+    current = parent;
   }
-  return current;
+  return current.parent ?? null;
 }
 
 function isGlobal(context, identifier) {
@@ -68,92 +79,135 @@ function getGlobalName(context, callee) {
 
 /** The function in this module that `node` evaluates to, or null when that cannot be proven. */
 function resolveFunction(context, node) {
-  const target = unwrap(node);
-  if (ast.isFunction(target)) {
-    return target;
+  let target = unwrap(node);
+  if (target?.type === 'Identifier') {
+    const variable = reactImports.getVariable(context, target);
+    const definition = variable?.defs[0];
+    if (!definition || reactImports.isReassigned(variable)) {
+      return null;
+    }
+    if (definition.type === 'FunctionName') {
+      return definition.node;
+    }
+    if (definition.type !== 'Variable' || definition.node.id.type !== 'Identifier') {
+      return null;
+    }
+    target = unwrap(definition.node.init);
   }
-  if (target?.type !== 'Identifier') {
-    return null;
+  if (FUNCTION_WRAPPERS.some((name) => reactImports.isReactCall(context, target, name))) {
+    target = unwrap(target.arguments[0]);
   }
-  const variable = reactImports.getVariable(context, target);
-  const definition = variable?.defs[0];
-  if (!definition || reactImports.isReassigned(variable)) {
-    return null;
-  }
-  if (definition.type === 'FunctionName') {
-    return definition.node;
-  }
-  if (definition.type !== 'Variable' || definition.node.id.type !== 'Identifier') {
-    return null;
-  }
-  let value = unwrap(definition.node.init);
-  if (FUNCTION_WRAPPERS.some((name) => reactImports.isReactCall(context, value, name))) {
-    value = unwrap(value.arguments[0]);
-  }
-  return ast.isFunction(value) ? value : null;
+  return ast.isFunction(target) ? target : null;
 }
 
-/** Functions that run when `node` is evaluated: the callee itself and callbacks it is known to invoke. */
+function getMethodName(node) {
+  return node.type === 'MemberExpression' ? ast.getStaticName(node.property, node.computed) : undefined;
+}
+
+/** What a call actually runs: `load` for `load()`, `load.call()` and `load.apply()`. */
+function getCalled(node) {
+  const callee = unwrap(node.callee);
+  return INDIRECT_CALLS.has(getMethodName(callee)) ? unwrap(callee.object) : callee;
+}
+
+/** Functions that run when `node` is evaluated: the called one and the callbacks it is known to invoke. */
 function getInvokedFunctions(context, node) {
   const callee = unwrap(node.callee);
-  const method = callee.type === 'MemberExpression' ? ast.getStaticName(callee.property, callee.computed) : undefined;
-  const runsArguments =
+  const method = getMethodName(callee);
+  const runsCallback =
     node.type === 'NewExpression'
       ? getGlobalName(context, callee) === 'Promise'
       : CALLBACK_METHODS.has(method) ||
         SCHEDULERS.has(getGlobalName(context, callee)) ||
         reactImports.isReactCall(context, node, 'startTransition');
-  const candidates = [...(node.type === 'CallExpression' ? [callee] : []), ...(runsArguments ? node.arguments : [])];
+  // Later arguments are data (`thisArg`, initial value, timer payload), except the rejection callback of `then`.
+  const candidates = runsCallback ? node.arguments.slice(0, method === 'then' ? 2 : 1) : [];
+  if (node.type === 'CallExpression') {
+    candidates.push(getCalled(node));
+  }
   return candidates.map((candidate) => resolveFunction(context, candidate)).filter(Boolean);
 }
 
-/** The value of a literal `method` option; undefined when the request has none or it is not static. */
-function getRequestMethod(context, options) {
-  let node = unwrap(options);
-  if (node?.type === 'Identifier') {
-    node = unwrap(reactImports.getConstantInitializer(context, node));
-  }
-  const property = node?.properties?.findLast(
-    (candidate) => candidate.type === 'Property' && ast.getStaticName(candidate.key, candidate.computed) === 'method',
-  );
-  return property && ast.getStaticName(unwrap(property.value), true)?.toUpperCase();
+/** Whether `identifier` is only ever handed to fetch, so nothing can change the object it names. */
+function isOnlyFetchOptions(context, identifier) {
+  return reactImports.getVariable(context, identifier)?.references.every(({ identifier: use, init }) => {
+    const call = use.parent;
+    return (
+      init ||
+      (call.type === 'CallExpression' && call.arguments[1] === use && getGlobalName(context, call.callee) === 'fetch')
+    );
+  });
 }
 
-function readsResponse(callback) {
-  return Boolean(callback) && !(ast.isFunction(callback) && callback.params.length === 0);
+/** The literal `method` a request is sure to use; undefined when there is none or something may override it. */
+function getRequestMethod(context, options) {
+  let node = unwrap(options);
+  if (node?.type === 'Identifier' && isOnlyFetchOptions(context, node)) {
+    node = unwrap(reactImports.getConstantInitializer(context, node));
+  }
+  for (const property of node?.properties?.toReversed() ?? []) {
+    // A spread or a computed key that cannot be read may replace any earlier `method`.
+    const name = property.type === 'Property' ? ast.getStaticName(property.key, property.computed) : undefined;
+    if (name === undefined) {
+      return;
+    }
+    if (name === 'method') {
+      return ast.getStaticName(unwrap(property.value), true)?.toUpperCase();
+    }
+  }
+}
+
+/** Whether `then` hands the response to its success callback in a way that callback can see. */
+function readsResponse(context, callback) {
+  if (!callback || callback.value === null || (callback.name === 'undefined' && isGlobal(context, callback))) {
+    return false;
+  }
+  const handler = resolveFunction(context, callback);
+  if (!handler || handler.params.length > 0) {
+    return true;
+  }
+  return (
+    handler.type !== 'ArrowFunctionExpression' &&
+    context.sourceCode.getScope(handler).set.get('arguments').references.length > 0
+  );
+}
+
+/** Whether the value of `node` can only become the value of its parent, not steer it. */
+function isPassedThrough(node) {
+  const { parent } = node;
+  if (parent.type === 'ConditionalExpression') {
+    return parent.test !== node;
+  }
+  if (parent.type === 'LogicalExpression') {
+    return parent.right === node;
+  }
+  return parent.type === 'AwaitExpression' || parent.type === 'ChainExpression' || parent.type.startsWith('TS');
 }
 
 /** Whether nothing reads what the call resolves to, so the request cannot be loading data. */
-function isResponseDiscarded(node) {
+function isResponseDiscarded(context, node) {
   let current = node;
   while (true) {
-    const parent = current.parent;
-    switch (parent.type) {
-      case 'ExpressionStatement':
-        return true;
-      case 'UnaryExpression':
-        return parent.operator === 'void';
-      case 'AwaitExpression':
-      case 'ChainExpression':
-      case 'ConditionalExpression':
-      case 'LogicalExpression':
-        current = parent;
-        break;
-      case 'MemberExpression': {
-        const method = ast.getStaticName(parent.property, parent.computed);
-        const call = parent.parent;
-        if (!PROMISE_METHODS.has(method) || call.type !== 'CallExpression' || call.callee !== parent) {
-          return false;
-        }
-        if (method === 'then' && readsResponse(call.arguments[0])) {
-          return false;
-        }
-        current = call;
-        break;
-      }
-      default:
-        return parent.type.startsWith('TS') && isResponseDiscarded(parent);
+    const { parent } = current;
+    if (parent.type === 'ExpressionStatement') {
+      return true;
     }
+    if (parent.type === 'UnaryExpression') {
+      return parent.operator === 'void';
+    }
+    if (isPassedThrough(current)) {
+      current = parent;
+      continue;
+    }
+    const call = parent.parent;
+    const method = getMethodName(parent);
+    if (!PROMISE_METHODS.has(method) || parent.object !== current || call.type !== 'CallExpression') {
+      return false;
+    }
+    if (method === 'then' && readsResponse(context, call.arguments[0])) {
+      return false;
+    }
+    current = call;
   }
 }
 
@@ -213,7 +267,7 @@ const exported = {
       return (
         allowFireAndForgetWrites &&
         WRITE_METHODS.has(getRequestMethod(context, node.arguments[1])) &&
-        isResponseDiscarded(node)
+        isResponseDiscarded(context, node)
       );
     }
 
@@ -222,7 +276,7 @@ const exported = {
       if (!owner) {
         return;
       }
-      if (node.type === 'CallExpression' && getGlobalName(context, unwrap(node.callee)) === 'fetch') {
+      if (node.type === 'CallExpression' && getGlobalName(context, getCalled(node)) === 'fetch') {
         if (!(requests.has(owner) || isAllowedWrite(node))) {
           requests.set(owner, node);
         }
