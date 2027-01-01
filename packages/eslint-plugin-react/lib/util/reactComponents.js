@@ -2,34 +2,39 @@ import ast from './ast.js';
 import reactImports from './reactImports.js';
 
 const COMPONENT_NAME = /^_*[A-Z]/u;
-const jsxReturns = new WeakMap();
+const elementReturns = new WeakMap();
 
-function canBeJsx(node) {
+function canBeElement(context, node) {
   if (node?.type === 'ConditionalExpression') {
-    return canBeJsx(node.consequent) || canBeJsx(node.alternate);
+    return canBeElement(context, node.consequent) || canBeElement(context, node.alternate);
   }
   if (node?.type === 'LogicalExpression') {
-    return canBeJsx(node.right) || (node.operator !== '&&' && canBeJsx(node.left));
+    return canBeElement(context, node.right) || (node.operator !== '&&' && canBeElement(context, node.left));
   }
   if (node?.type === 'SequenceExpression') {
-    return canBeJsx(node.expressions.at(-1));
+    return canBeElement(context, node.expressions.at(-1));
   }
-  return node?.type === 'JSXElement' || node?.type === 'JSXFragment';
+  return (
+    node?.type === 'JSXElement' ||
+    node?.type === 'JSXFragment' ||
+    reactImports.isReactCall(context, node, 'createElement')
+  );
 }
 
-function functionReturnsJsx(node) {
-  if (!jsxReturns.has(node)) {
-    jsxReturns.set(
+/** Whether the function returns JSX or the result of React's createElement. */
+function functionReturnsElement(context, node) {
+  if (!elementReturns.has(node)) {
+    elementReturns.set(
       node,
       node.body.type === 'BlockStatement'
         ? ast.someEvaluatedNode(
             node.body,
-            (current) => current.type === 'ReturnStatement' && canBeJsx(current.argument),
+            (current) => current.type === 'ReturnStatement' && canBeElement(context, current.argument),
           )
-        : canBeJsx(node.body),
+        : canBeElement(context, node.body),
     );
   }
-  return jsxReturns.get(node);
+  return elementReturns.get(node);
 }
 
 function isComponentWrapper(context, node) {
@@ -49,15 +54,15 @@ function isFunctionComponent(context, node) {
   if (node.type === 'FunctionDeclaration') {
     return (
       (Boolean(node.id && COMPONENT_NAME.test(node.id.name)) || parent?.type === 'ExportDefaultDeclaration') &&
-      functionReturnsJsx(node)
+      functionReturnsElement(context, node)
     );
   }
 
   if (parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
-    return COMPONENT_NAME.test(parent.id.name) && functionReturnsJsx(node);
+    return COMPONENT_NAME.test(parent.id.name) && functionReturnsElement(context, node);
   }
 
-  return parent?.type === 'ExportDefaultDeclaration' && functionReturnsJsx(node);
+  return parent?.type === 'ExportDefaultDeclaration' && functionReturnsElement(context, node);
 }
 
 /** Whether the identifier is bound to a function, memo, or forwardRef component. */
@@ -68,7 +73,7 @@ function isComponentBinding(context, identifier) {
   }
 
   if (definition.node.type === 'FunctionDeclaration') {
-    return functionReturnsJsx(definition.node);
+    return functionReturnsElement(context, definition.node);
   }
 
   const initializer = definition.node.type === 'VariableDeclarator' ? definition.node.init : null;
@@ -77,7 +82,7 @@ function isComponentBinding(context, identifier) {
   }
   return (
     (initializer?.type === 'ArrowFunctionExpression' || initializer?.type === 'FunctionExpression') &&
-    functionReturnsJsx(initializer)
+    functionReturnsElement(context, initializer)
   );
 }
 

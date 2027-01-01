@@ -13,6 +13,10 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('no-function-default-props', rule, {
   valid: [
+    "const A = () => document.createElement('div'); A.defaultProps = {};",
+    "import { createElement } from './dom'; const A = () => createElement('div'); A.defaultProps = {};",
+    "const createElement = (tag) => tag; const A = () => createElement('div'); A.defaultProps = {};",
+    "const A = () => React.createElement('div'); A.defaultProps = {};",
     { code: 'const A = other(() => <div />); A.defaultProps = {};' },
     {
       code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = memo(() => <div />); A[defaultProps] = {};",
@@ -27,6 +31,22 @@ ruleTester.run('no-function-default-props', rule, {
     `,
   ],
   invalid: [
+    {
+      code: "import * as React from 'react'; import { createElement, memo } from 'react'; const A = () => createElement('div'); A.defaultProps = {};",
+      errors: [{ messageId: 'defaultProps' }],
+    },
+    {
+      code: "import * as React from 'react'; import { createElement, memo } from 'react'; function A() { return React.createElement('div'); } A.defaultProps = {};",
+      errors: [{ messageId: 'defaultProps' }],
+    },
+    {
+      code: "import * as React from 'react'; import { createElement, memo } from 'react'; const A = ({ on }) => on && createElement('div'); A.defaultProps = {};",
+      errors: [{ messageId: 'defaultProps' }],
+    },
+    {
+      code: "const { createElement } = require('react'); const A = () => { return createElement('div'); }; A.defaultProps = {};",
+      errors: [{ messageId: 'defaultProps' }],
+    },
     {
       code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = memo(() => <div />); A.defaultProps = {};",
       errors: [{ messageId: 'defaultProps' }],

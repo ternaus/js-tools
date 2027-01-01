@@ -16,6 +16,9 @@ const ruleTester = new RuleTester({
 ruleTester.run('jsx-no-constructed-context-values', rule, {
   valid: [
     {
+      code: "import { createContext, createElement } from 'react'; const Context = createContext(null); function App() { document.createElement('div'); return document.createElement(x, <Context value={{}} />); }",
+    },
+    {
       code: "import { createContext, createElement, forwardRef, memo } from 'react'; const Context = createContext(null); function App() { var a = b, b = a; return <Context value={a} />; }",
     },
     {
@@ -50,6 +53,10 @@ ruleTester.run('jsx-no-constructed-context-values', rule, {
     },
   ],
   invalid: [
+    {
+      code: "import { createContext, createElement } from 'react'; const Context = createContext(null); function App() { return createElement(Context, { value: { a: 1 } }); }",
+      errors: [{ messageId: 'defaultMsg' }],
+    },
     {
       code: "import { createContext, createElement, forwardRef, memo } from 'react'; const Context = createContext(null); function App() { var a = a || {}; return <Context value={a} />; }",
       errors: [{ messageId: 'withIdentifierMsg' }],

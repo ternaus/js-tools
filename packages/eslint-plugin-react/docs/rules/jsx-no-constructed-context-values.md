@@ -41,7 +41,8 @@ function App() {
 
 The rule follows `createContext` bindings imported from `react`, including
 aliases and `React.createContext`, and reports only inside a proven React
-component, including functions wrapped in React's `memo` or `forwardRef`. It
+component (a class, or a function returning JSX or React's `createElement`),
+including functions wrapped in React's `memo` or `forwardRef`. It
 checks `<Context>`, `<Context.Provider>`, and `createElement` with an
 object-literal props argument, and looks through TypeScript assertions such as
 `as`, `satisfies`, and `!`. It skips dynamic values and names that merely look

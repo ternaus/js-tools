@@ -14,6 +14,7 @@ const client = '"use client"; import { use } from "react";';
 
 ruleTester.run('no-uncached-use-promise', rule, {
   valid: [
+    `${client} function Helper() { use(fetch("/data")); return document.createElement('div'); }`,
     'import { use } from "react"; function App() { return <div>{use(fetch("/data"))}</div>; }',
     `${client} const promise = fetch("/data"); function App() { return <div>{use(promise)}</div>; }`,
     `${client} function App({ promise }) { return <div>{use(promise)}</div>; }`,
@@ -59,6 +60,7 @@ ruleTester.run('no-uncached-use-promise', rule, {
     `${client} const useData = () => use(fetch("/data"));`,
     '"use client"; import React from "react"; export default function () { return <div>{React.use(fetch("/data"))}</div>; }',
     `${client} import { memo } from "react"; const A = memo(() => { use(fetch("/data")); return null; });`,
+    `${client} import { createElement } from "react"; function App() { return createElement('div', null, use(fetch("/data"))); }`,
     '"use client"; const { use: read } = require("react"); function App() { return <div>{read(fetch("/data"))}</div>; }',
   ].map((code) => ({ code, errors: [{ messageId: 'uncached' }] })),
 });
