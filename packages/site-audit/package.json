@@ -1,7 +1,7 @@
 {
   "name": "@ternaus/site-audit",
   "description": "Audit a built static site or a live URL: sitemap, canonicals, metadata, social cards, links and release preflight.",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "author": {
     "name": "Vladimir Iglovikov",
     "url": "https://github.com/ternaus"
