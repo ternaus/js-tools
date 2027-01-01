@@ -1,4 +1,5 @@
 import docsUrl from '../util/docsUrl.js';
+import elementProps from '../util/elementProps.js';
 import reactComponents from '../util/reactComponents.js';
 import reactImports from '../util/reactImports.js';
 
@@ -33,7 +34,7 @@ function isReactCreateContextCall(context, node) {
 }
 
 function isReactContext(context, node) {
-  if (node.type !== 'Identifier' && node.type !== 'JSXIdentifier') {
+  if (node?.type !== 'Identifier' && node?.type !== 'JSXIdentifier') {
     return false;
   }
 
@@ -42,10 +43,12 @@ function isReactContext(context, node) {
 }
 
 function isContextProvider(context, name) {
-  return name.type === 'JSXIdentifier' && isReactContext(context, name);
+  return isReactContext(context, elementProps.getProviderContext(name));
 }
 
-function isConstruction(context, node) {
+// `seen` holds the declarations already followed. A construction found through one ends the search,
+// so meeting it again means a cycle or an initializer that constructs nothing.
+function isConstruction(context, node, seen = new Set()) {
   switch (node.type) {
     case 'Literal':
       return node.regex === undefined || node.regex === null ? null : { node, type: 'regular expression' };
@@ -58,10 +61,11 @@ function isConstruction(context, node) {
         return { node: definition.node, type: 'function declaration', usage: node };
       }
       const initializer = definition.node.init;
-      if (!initializer) {
+      if (!initializer || seen.has(definition.node)) {
         return null;
       }
-      const construction = isConstruction(context, initializer);
+      seen.add(definition.node);
+      const construction = isConstruction(context, initializer, seen);
       return construction ? { ...construction, usage: node } : null;
     }
     case 'ObjectExpression':
@@ -76,11 +80,11 @@ function isConstruction(context, node) {
     case 'NewExpression':
       return { node, type: 'new expression' };
     case 'ConditionalExpression':
-      return isConstruction(context, node.consequent) || isConstruction(context, node.alternate);
+      return isConstruction(context, node.consequent, seen) || isConstruction(context, node.alternate, seen);
     case 'LogicalExpression':
-      return isConstruction(context, node.left) || isConstruction(context, node.right);
+      return isConstruction(context, node.left, seen) || isConstruction(context, node.right, seen);
     case 'MemberExpression': {
-      const construction = isConstruction(context, node.object);
+      const construction = isConstruction(context, node.object, seen);
       return construction ? { ...construction, usage: node.object } : null;
     }
     case 'JSXFragment':
@@ -88,12 +92,15 @@ function isConstruction(context, node) {
     case 'JSXElement':
       return { node, type: 'JSX element' };
     case 'AssignmentExpression': {
-      const construction = isConstruction(context, node.right);
+      const construction = isConstruction(context, node.right, seen);
       return construction ? { ...construction, type: 'assignment expression', usage: node } : null;
     }
     case 'TypeCastExpression':
     case 'TSAsExpression':
-      return isConstruction(context, node.expression);
+    case 'TSNonNullExpression':
+    case 'TSSatisfiesExpression':
+    case 'TSTypeAssertion':
+      return isConstruction(context, node.expression, seen);
     default:
       return null;
   }
@@ -113,36 +120,47 @@ const exported = {
   },
 
   create(context) {
+    function check(node, value) {
+      if (!value || !reactComponents.isInsideReactComponent(context, node)) {
+        return;
+      }
+
+      const construction = isConstruction(context, value);
+      if (!construction) {
+        return;
+      }
+
+      const data = { nodeLine: construction.node.loc.start.line, type: construction.type };
+      let messageId = 'defaultMsg';
+      if (construction.usage) {
+        messageId = 'withIdentifierMsg';
+        data.usageLine = construction.usage.loc.start.line;
+        data.variableName = construction.usage.name;
+      }
+      if (construction.type === 'function expression' || construction.type === 'function declaration') {
+        messageId += 'Func';
+      }
+
+      context.report({ data, messageId, node: construction.node });
+    }
+
     return {
       JSXOpeningElement(node) {
-        if (!isContextProvider(context, node.name) || !reactComponents.isInsideReactComponent(context, node)) {
+        if (!isContextProvider(context, node.name)) {
           return;
         }
 
-        const valueAttribute = node.attributes.find(
+        const value = node.attributes.find(
           (attribute) => attribute.type === 'JSXAttribute' && attribute.name.name === 'value',
-        );
-        if (!valueAttribute?.value || valueAttribute.value.type !== 'JSXExpressionContainer') {
-          return;
+        )?.value;
+        if (value?.type === 'JSXExpressionContainer') {
+          check(node, value.expression);
         }
-
-        const construction = isConstruction(context, valueAttribute.value.expression);
-        if (!construction) {
-          return;
+      },
+      CallExpression(node) {
+        if (reactImports.isReactCall(context, node, 'createElement') && isContextProvider(context, node.arguments[0])) {
+          check(node, elementProps.getCreateElementProps(context, node.arguments[1])?.get('value'));
         }
-
-        const data = { nodeLine: construction.node.loc.start.line, type: construction.type };
-        let messageId = 'defaultMsg';
-        if (construction.usage) {
-          messageId = 'withIdentifierMsg';
-          data.usageLine = construction.usage.loc.start.line;
-          data.variableName = construction.usage.name;
-        }
-        if (construction.type === 'function expression' || construction.type === 'function declaration') {
-          messageId += 'Func';
-        }
-
-        context.report({ data, messageId, node: construction.node });
       },
     };
   },

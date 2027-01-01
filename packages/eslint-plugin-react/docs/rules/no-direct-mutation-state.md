@@ -1,7 +1,8 @@
 # react/no-direct-mutation-state
 
-Reports direct mutation of `this.state` in a React class component. It is
-enabled in `recommended`.
+Reports direct mutation of `this.state` in a React class component: assignment,
+`++` and `--`, `delete`, destructuring into it, and `for...of` or `for...in`
+targets. It is enabled in `recommended`.
 
 ## Why this matters
 

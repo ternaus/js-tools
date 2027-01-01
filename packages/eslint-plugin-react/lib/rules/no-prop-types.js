@@ -1,13 +1,12 @@
+import ast from '../util/ast.js';
 import docsUrl from '../util/docsUrl.js';
 import reactComponents from '../util/reactComponents.js';
 
 function isPropTypesMember(node) {
   return (
     node.type === 'MemberExpression' &&
-    !node.computed &&
     node.object.type === 'Identifier' &&
-    node.property.type === 'Identifier' &&
-    node.property.name === 'propTypes'
+    ast.getStaticName(node.property, node.computed) === 'propTypes'
   );
 }
 
@@ -30,7 +29,7 @@ const exported = {
   create(context) {
     return {
       AssignmentExpression(node) {
-        if (!isPropTypesMember(node.left) || !reactComponents.getFunctionComponent(context, node.left.object)) {
+        if (!isPropTypesMember(node.left) || !reactComponents.isComponentBinding(context, node.left.object)) {
           return;
         }
         context.report({ messageId: 'propTypes', node: node.left.property });
@@ -38,8 +37,7 @@ const exported = {
       PropertyDefinition(node) {
         if (
           node.static &&
-          node.key.type === 'Identifier' &&
-          node.key.name === 'propTypes' &&
+          ast.getStaticName(node.key, node.computed) === 'propTypes' &&
           reactComponents.isReactComponentClass(context, node.parent.parent)
         ) {
           context.report({ messageId: 'propTypes', node: node.key });

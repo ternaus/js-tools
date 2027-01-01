@@ -20,6 +20,56 @@ ruleTester.run('no-implicit-ref-callback-return', rule, {
   ],
   invalid: [
     {
+      code: '<div ref={(node) => ((instance = node))} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={(node) => { instance = node; }} />',
+    },
+    {
+      code: '<div ref={(node) => ({ current } = node)} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={(node) => { ({ current } = node); }} />',
+    },
+    {
+      code: '<div ref={(node) => (({ current } = node))} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={(node) => { ({ current } = node); }} />',
+    },
+    {
+      code: '<div ref={(node) => ([current] = node)} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={(node) => { [current] = node; }} />',
+    },
+    {
+      code: '<div ref={(node) => (/* keep */ instance = node)} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={(node) => { /* keep */ instance = node; }} />',
+    },
+    {
+      code: '<div ref={(node) => (instance = node /* keep */)} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={(node) => { instance = node; /* keep */ }} />',
+    },
+    {
+      code: '<div ref={(node) => ((/* a */ instance = node) /* b */)} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={(node) => { /* a */ instance = node; /* b */ }} />',
+    },
+    {
+      code: '<div ref={(node) => (instance = node // keep\n)} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={(node) => { instance = node; // keep\n }} />',
+    },
+    {
+      code: '<div ref={(node) => /* keep */ instance = node} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={(node) => /* keep */ { instance = node; }} />',
+    },
+    {
+      code: '<div ref={((node) => instance = node)} />',
+      errors: [{ messageId: 'implicitReturn' }],
+      output: '<div ref={((node) => { instance = node; })} />',
+    },
+    {
       code: '<div ref={(node) => (instance = node)} />',
       errors: [{ messageId: 'implicitReturn' }],
       output: '<div ref={(node) => { instance = node; }} />',

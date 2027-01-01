@@ -1,3 +1,4 @@
+import ast from '../util/ast.js';
 import docsUrl from '../util/docsUrl.js';
 import lifecycleMethods from '../util/lifecycleMethods.js';
 import reactComponents from '../util/reactComponents.js';
@@ -17,16 +18,6 @@ const COMMON_TYPOS = new Map([
   ['shouldcomponentupate', 'shouldComponentUpdate'],
 ]);
 
-function getMethodName(node) {
-  if (node.computed || node.key.type === 'PrivateIdentifier') {
-    return null;
-  }
-  if (node.key.type === 'Identifier') {
-    return node.key.name;
-  }
-  return node.key.type === 'Literal' && typeof node.key.value === 'string' ? node.key.value : null;
-}
-
 /** @type {import('eslint').Rule.RuleModule} */
 const exported = {
   meta: {
@@ -45,28 +36,35 @@ const exported = {
   },
 
   create(context) {
+    function check(node) {
+      if (!reactComponents.isReactComponentClass(context, node.parent.parent)) {
+        return;
+      }
+
+      const name = ast.getStaticName(node.key, node.computed);
+      if (!name) {
+        return;
+      }
+
+      const expected = LIFECYCLE_METHODS.get(name.toLowerCase()) ?? COMMON_TYPOS.get(name.toLowerCase());
+      if (expected && expected !== name) {
+        context.report({ data: { actual: name, expected }, messageId: 'misspelledMethod', node });
+        return;
+      }
+
+      if (INSTANCE_METHODS.has(name) && node.static) {
+        context.report({ data: { method: name }, messageId: 'instanceMethod', node });
+      }
+      if (STATIC_METHODS.has(name) && !node.static) {
+        context.report({ data: { method: name }, messageId: 'staticMethod', node });
+      }
+    }
+
     return {
-      MethodDefinition(node) {
-        if (!reactComponents.isReactComponentClass(context, node.parent.parent)) {
-          return;
-        }
-
-        const name = getMethodName(node);
-        if (!name) {
-          return;
-        }
-
-        const expected = LIFECYCLE_METHODS.get(name.toLowerCase()) ?? COMMON_TYPOS.get(name.toLowerCase());
-        if (expected && expected !== name) {
-          context.report({ data: { actual: name, expected }, messageId: 'misspelledMethod', node });
-          return;
-        }
-
-        if (INSTANCE_METHODS.has(name) && node.static) {
-          context.report({ data: { method: name }, messageId: 'instanceMethod', node });
-        }
-        if (STATIC_METHODS.has(name) && !node.static) {
-          context.report({ data: { method: name }, messageId: 'staticMethod', node });
+      MethodDefinition: check,
+      PropertyDefinition(node) {
+        if (ast.isFunction(node.value)) {
+          check(node);
         }
       },
     };

@@ -1,3 +1,5 @@
+import ast from './ast.js';
+
 function getVariable(context, identifier) {
   let scope = context.sourceCode.getScope(identifier);
 
@@ -50,11 +52,10 @@ function getCommonJsBinding(context, definition, identifier) {
   for (const property of declarator.id.properties) {
     if (
       property.type === 'Property' &&
-      property.key.type === 'Identifier' &&
       property.value.type === 'Identifier' &&
       property.value.name === identifier.name
     ) {
-      return { imported: property.key.name, moduleName };
+      return { imported: ast.getStaticName(property.key, property.computed), moduleName };
     }
   }
 

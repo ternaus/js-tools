@@ -18,6 +18,7 @@ Write a block body instead:
 />;
 ```
 
-The rule automatically fixes assignment and update expressions. It leaves a
-call expression such as `node => register(node)` alone because the called
-function may intentionally return a cleanup function.
+The rule automatically fixes assignment and update expressions, keeping their
+comments. A destructuring assignment stays parenthesized inside the block. It
+leaves a call expression such as `node => register(node)` alone because the
+called function may intentionally return a cleanup function.

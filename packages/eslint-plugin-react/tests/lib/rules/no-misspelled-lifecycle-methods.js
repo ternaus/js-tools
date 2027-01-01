@@ -13,13 +13,33 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('no-misspelled-lifecycle-methods', rule, {
   valid: [
+    { code: "import { Component } from 'react'; class A extends Component { [componentDidMout]() {} }" },
+    { code: "import { Component } from 'react'; class A extends Component { componentDidMount = () => {}; }" },
+    { code: "import { Component } from 'react'; class A extends Component { title = 1; }" },
+    { code: "import { Component } from 'react'; class A extends Component { Render = null; }" },
+    { code: "import { Component } from 'react'; class A extends Component { 404() {} }" },
     "import React from 'react'; class Button extends React.Component { componentDidMount() {} }",
     "import { Component } from 'react'; class Button extends Component { static getDerivedStateFromProps() {} }",
     'class Button { componentDidMout() {} static componentDidMount() {} }',
     'const React = {}; class Button extends React.Component { componentDidMout() {} }',
-    "import { Component } from 'react'; class Button extends Component { ['componentDidMout']() {} }",
   ],
   invalid: [
+    {
+      code: "import { Component } from 'react'; class A extends Component { ['componentDidMout']() {} }",
+      errors: [{ messageId: 'misspelledMethod' }],
+    },
+    {
+      code: "import { Component } from 'react'; class A extends Component { [`componentDidMout`]() {} }",
+      errors: [{ messageId: 'misspelledMethod' }],
+    },
+    {
+      code: "import { Component } from 'react'; class A extends Component { componentDidMout = () => {}; }",
+      errors: [{ messageId: 'misspelledMethod' }],
+    },
+    {
+      code: "import { Component } from 'react'; class A extends Component { static componentDidMount = function () {}; }",
+      errors: [{ messageId: 'instanceMethod' }],
+    },
     {
       code: "import React from 'react'; class Button extends React.Component { componentDidMout() {} }",
       errors: [{ data: { actual: 'componentDidMout', expected: 'componentDidMount' }, messageId: 'misspelledMethod' }],

@@ -1,4 +1,8 @@
+import ast from './ast.js';
 import reactImports from './reactImports.js';
+
+const COMPONENT_NAME = /^_*[A-Z]/u;
+const jsxReturns = new WeakMap();
 
 function canBeJsx(node) {
   if (node?.type === 'ConditionalExpression') {
@@ -14,70 +18,67 @@ function canBeJsx(node) {
 }
 
 function functionReturnsJsx(node) {
-  if (node.body.type !== 'BlockStatement') {
-    return canBeJsx(node.body);
+  if (!jsxReturns.has(node)) {
+    jsxReturns.set(
+      node,
+      node.body.type === 'BlockStatement'
+        ? ast.someEvaluatedNode(
+            node.body,
+            (current) => current.type === 'ReturnStatement' && canBeJsx(current.argument),
+          )
+        : canBeJsx(node.body),
+    );
   }
-
-  function visit(current) {
-    if (!current || typeof current !== 'object') {
-      return false;
-    }
-    if (
-      current !== node &&
-      /^(?:ArrowFunctionExpression|FunctionDeclaration|FunctionExpression)$/u.test(current.type)
-    ) {
-      return false;
-    }
-    if (current.type === 'ReturnStatement' && canBeJsx(current.argument)) {
-      return true;
-    }
-    return Object.entries(current).some(([key, value]) => {
-      if (key === 'parent' || key === 'tokens' || key === 'comments') {
-        return false;
-      }
-      return Array.isArray(value) ? value.some(visit) : visit(value);
-    });
-  }
-
-  return visit(node.body);
+  return jsxReturns.get(node);
 }
 
-function isFunctionComponent(node) {
-  if (!/^(?:ArrowFunctionExpression|FunctionDeclaration|FunctionExpression)$/u.test(node.type)) {
+function isComponentWrapper(context, node) {
+  return reactImports.isReactCall(context, node, 'memo') || reactImports.isReactCall(context, node, 'forwardRef');
+}
+
+function isFunctionComponent(context, node) {
+  if (!ast.isFunction(node)) {
     return false;
+  }
+
+  const parent = node.parent;
+  if (isComponentWrapper(context, parent) && parent.arguments[0] === node) {
+    return true;
   }
 
   if (node.type === 'FunctionDeclaration') {
     return (
-      (Boolean(node.id?.name && /^[A-Z]/u.test(node.id.name)) || node.parent?.type === 'ExportDefaultDeclaration') &&
+      (Boolean(node.id && COMPONENT_NAME.test(node.id.name)) || parent?.type === 'ExportDefaultDeclaration') &&
       functionReturnsJsx(node)
     );
   }
 
-  const parent = node.parent;
   if (parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
-    return /^[A-Z]/u.test(parent.id.name) && functionReturnsJsx(node);
+    return COMPONENT_NAME.test(parent.id.name) && functionReturnsJsx(node);
   }
 
   return parent?.type === 'ExportDefaultDeclaration' && functionReturnsJsx(node);
 }
 
-function getFunctionComponent(context, identifier) {
+/** Whether the identifier is bound to a function, memo, or forwardRef component. */
+function isComponentBinding(context, identifier) {
   const definition = reactImports.getVariable(context, identifier)?.defs?.[0];
   if (!definition) {
-    return null;
+    return false;
   }
 
   if (definition.node.type === 'FunctionDeclaration') {
-    return functionReturnsJsx(definition.node) ? definition.node : null;
+    return functionReturnsJsx(definition.node);
   }
 
   const initializer = definition.node.type === 'VariableDeclarator' ? definition.node.init : null;
-  if (initializer?.type === 'ArrowFunctionExpression' || initializer?.type === 'FunctionExpression') {
-    return functionReturnsJsx(initializer) ? initializer : null;
+  if (isComponentWrapper(context, initializer)) {
+    return true;
   }
-
-  return null;
+  return (
+    (initializer?.type === 'ArrowFunctionExpression' || initializer?.type === 'FunctionExpression') &&
+    functionReturnsJsx(initializer)
+  );
 }
 
 function isReactComponentClass(context, node) {
@@ -111,7 +112,7 @@ function isReactComponentClass(context, node) {
 function isInsideReactComponent(context, node) {
   let current = node.parent;
   while (current) {
-    if (isReactComponentClass(context, current) || isFunctionComponent(current)) {
+    if (isReactComponentClass(context, current) || isFunctionComponent(context, current)) {
       return true;
     }
     current = current.parent;
@@ -120,7 +121,7 @@ function isInsideReactComponent(context, node) {
 }
 
 const exported = {
-  getFunctionComponent,
+  isComponentBinding,
   isFunctionComponent,
   isInsideReactComponent,
   isReactComponentClass,

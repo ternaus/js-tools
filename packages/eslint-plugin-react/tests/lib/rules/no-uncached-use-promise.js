@@ -58,6 +58,7 @@ ruleTester.run('no-uncached-use-promise', rule, {
     `${client} function useData() { return use(fetch("/data")); }`,
     `${client} const useData = () => use(fetch("/data"));`,
     '"use client"; import React from "react"; export default function () { return <div>{React.use(fetch("/data"))}</div>; }',
+    `${client} import { memo } from "react"; const A = memo(() => { use(fetch("/data")); return null; });`,
     '"use client"; const { use: read } = require("react"); function App() { return <div>{read(fetch("/data"))}</div>; }',
   ].map((code) => ({ code, errors: [{ messageId: 'uncached' }] })),
 });

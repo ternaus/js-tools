@@ -11,12 +11,12 @@ function enclosingFunction(node) {
   return null;
 }
 
-function isRenderFunction(node) {
+function isRenderFunction(context, node) {
   if (!node || node.async) {
     return false;
   }
   const name = node.id?.name ?? (node.parent?.type === 'VariableDeclarator' ? node.parent.id.name : null);
-  return reactComponents.isFunctionComponent(node) || /^use[A-Z0-9]/u.test(name ?? '');
+  return reactComponents.isFunctionComponent(context, node) || /^use[A-Z0-9]/u.test(name ?? '');
 }
 
 function createsPromise(context, node) {
@@ -55,7 +55,7 @@ const exported = {
           return;
         }
         const render = enclosingFunction(node);
-        if (!isRenderFunction(render)) {
+        if (!isRenderFunction(context, render)) {
           return;
         }
         let argument = node.arguments[0];

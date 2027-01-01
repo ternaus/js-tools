@@ -3,14 +3,10 @@ import elementProps from '../util/elementProps.js';
 import reactImports from '../util/reactImports.js';
 
 function isContextProvider(context, node) {
-  if (node?.type === 'JSXMemberExpression' && node.property.name === 'Provider') {
-    node = node.object;
-  } else if (node?.type === 'MemberExpression' && !node.computed && node.property.name === 'Provider') {
-    node = node.object;
-  }
+  const target = elementProps.getProviderContext(node);
   return (
-    (node?.type === 'Identifier' || node?.type === 'JSXIdentifier') &&
-    reactImports.isReactCall(context, reactImports.getConstantInitializer(context, node), 'createContext')
+    (target?.type === 'Identifier' || target?.type === 'JSXIdentifier') &&
+    reactImports.isReactCall(context, reactImports.getConstantInitializer(context, target), 'createContext')
   );
 }
 

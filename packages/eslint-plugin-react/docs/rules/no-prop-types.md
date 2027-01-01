@@ -2,7 +2,8 @@
 
 React 19 ignores `propTypes` declared on a component. This rule reports a
 `propTypes` assignment only when it can prove that the target is a function
-component returning JSX or a class extending an imported React component.
+component returning JSX, a component created with React's `memo` or
+`forwardRef`, or a class extending an imported React component.
 
 ```jsx
 function Button() {

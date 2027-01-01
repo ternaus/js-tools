@@ -1,3 +1,4 @@
+import ast from '../util/ast.js';
 import docsUrl from '../util/docsUrl.js';
 import reactComponents from '../util/reactComponents.js';
 import reactImports from '../util/reactImports.js';
@@ -69,7 +70,8 @@ const exported = {
 
     function checkMemberCall(node) {
       const member = node.callee;
-      if (member.computed || member.object.type !== 'Identifier' || member.property.type !== 'Identifier') {
+      const name = ast.getStaticName(member.property, member.computed);
+      if (member.object.type !== 'Identifier' || !name) {
         return;
       }
 
@@ -77,7 +79,7 @@ const exported = {
         if (!reactImports.isModuleObject(context, member.object, moduleName)) {
           continue;
         }
-        const replacement = exports.get(member.property.name);
+        const replacement = exports.get(name);
         if (replacement) {
           reportReplacement(member.property, replacement);
         }
@@ -86,17 +88,17 @@ const exported = {
     }
 
     function checkClassProperty(node) {
+      const name = ast.getStaticName(node.key, node.computed);
       if (
         !node.static ||
-        node.key.type !== 'Identifier' ||
-        !['childContextTypes', 'contextTypes'].includes(node.key.name) ||
+        !['childContextTypes', 'contextTypes'].includes(name) ||
         !reactComponents.isReactComponentClass(context, node.parent.parent)
       ) {
         return;
       }
 
       context.report({
-        data: { name: node.key.name },
+        data: { name },
         messageId: 'removedContext',
         node: node.key,
       });

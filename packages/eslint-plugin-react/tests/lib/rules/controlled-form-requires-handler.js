@@ -13,6 +13,7 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('controlled-form-requires-handler', rule, {
   valid: [
+    { code: "import React from 'react'; React.createElement('input', { [value]: name });" },
     "import React from 'react'; React.createElement('input', { value: 'x', ['onChange']: change });",
     "import React from 'react'; React.createElement('input', { value: 'x', [handler]: change });",
     '<input {...{value: "x", ["onChange"]: change}} />',
@@ -37,6 +38,10 @@ ruleTester.run('controlled-form-requires-handler', rule, {
     "React.createElement('input', { value: 'name' });",
   ],
   invalid: [
+    {
+      code: "import React from 'react'; React.createElement('input', { [`value`]: name });",
+      errors: [{ messageId: 'missingValueHandler' }],
+    },
     {
       code: "import React from 'react'; React.createElement('input', { ['value']: 'x' });",
       errors: [{ messageId: 'missingValueHandler' }],

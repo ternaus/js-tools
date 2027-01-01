@@ -13,6 +13,10 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('no-prop-types', rule, {
   valid: [
+    { code: 'const A = other(() => <div />); A.propTypes = {};' },
+    {
+      code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = memo(() => <div />); A[propTypes] = {};",
+    },
     'const schema = { string: true }; schema.propTypes = { label: schema.string };',
     'function NotAComponent() { return null; } NotAComponent.propTypes = {};',
     `
@@ -23,6 +27,25 @@ ruleTester.run('no-prop-types', rule, {
     `,
   ],
   invalid: [
+    {
+      code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = memo(() => <div />); A.propTypes = {};",
+      errors: [{ messageId: 'propTypes' }],
+    },
+    {
+      code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = React.memo(Imported); A.propTypes = {};",
+      errors: [{ messageId: 'propTypes' }],
+    },
+    {
+      code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = forwardRef((props, ref) => <div />); A.propTypes = {};",
+      errors: [{ messageId: 'propTypes' }],
+    },
+    { code: 'const _A = () => <div />; _A.propTypes = {};', errors: [{ messageId: 'propTypes' }] },
+    { code: "const A = () => <div />; A['propTypes'] = {};", errors: [{ messageId: 'propTypes' }] },
+    { code: 'const A = () => <div />; A[`propTypes`] = {};', errors: [{ messageId: 'propTypes' }] },
+    {
+      code: "import React from 'react'; class A extends React.Component { static ['propTypes'] = {}; }",
+      errors: [{ messageId: 'propTypes' }],
+    },
     {
       code: 'function Button() { return <button />; } Button.propTypes = { label: PropTypes.string };',
       errors: [{ messageId: 'propTypes' }],

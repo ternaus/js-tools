@@ -13,6 +13,10 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('no-function-default-props', rule, {
   valid: [
+    { code: 'const A = other(() => <div />); A.defaultProps = {};' },
+    {
+      code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = memo(() => <div />); A[defaultProps] = {};",
+    },
     'function Button({ size = "medium" }) { return <button data-size={size} />; }',
     'const config = {}; config.defaultProps = { size: "medium" };',
     `
@@ -23,6 +27,21 @@ ruleTester.run('no-function-default-props', rule, {
     `,
   ],
   invalid: [
+    {
+      code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = memo(() => <div />); A.defaultProps = {};",
+      errors: [{ messageId: 'defaultProps' }],
+    },
+    {
+      code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = React.memo(Imported); A.defaultProps = {};",
+      errors: [{ messageId: 'defaultProps' }],
+    },
+    {
+      code: "import * as React from 'react'; import { forwardRef, memo } from 'react'; const A = forwardRef((props, ref) => <div />); A.defaultProps = {};",
+      errors: [{ messageId: 'defaultProps' }],
+    },
+    { code: 'const _A = () => <div />; _A.defaultProps = {};', errors: [{ messageId: 'defaultProps' }] },
+    { code: "const A = () => <div />; A['defaultProps'] = {};", errors: [{ messageId: 'defaultProps' }] },
+    { code: 'const A = () => <div />; A[`defaultProps`] = {};', errors: [{ messageId: 'defaultProps' }] },
     {
       code: 'function Button({ size }) { return <button data-size={size} />; } Button.defaultProps = { size: "medium" };',
       errors: [{ messageId: 'defaultProps' }],

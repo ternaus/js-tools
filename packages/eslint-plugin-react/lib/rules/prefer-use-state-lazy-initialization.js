@@ -1,3 +1,4 @@
+import ast from '../util/ast.js';
 import docsUrl from '../util/docsUrl.js';
 import reactImports from '../util/reactImports.js';
 
@@ -5,23 +6,29 @@ const messages = {
   useLazyInitialization: 'Pass a lazy initializer to useState to avoid recomputing the initial value on every render.',
 };
 
-function containsEagerCall(node) {
-  if (!node || typeof node !== 'object') {
-    return false;
-  }
-  if (node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression') {
-    return false;
-  }
-  if (node.type === 'CallExpression') {
-    return true;
-  }
+const HOOK_NAME = /^use(?:$|[A-Z0-9])/u;
+const COERCIONS = new Set(['Boolean', 'Number', 'String']);
 
-  return Object.entries(node).some(([key, value]) => {
-    if (key === 'parent' || key === 'tokens' || key === 'comments') {
-      return false;
-    }
-    return Array.isArray(value) ? value.some(containsEagerCall) : containsEagerCall(value);
-  });
+function isHookCall(node) {
+  if (node.type !== 'CallExpression') {
+    return false;
+  }
+  const { callee } = node;
+  const name = callee.type === 'MemberExpression' ? ast.getStaticName(callee.property, callee.computed) : callee.name;
+  return HOOK_NAME.test(name ?? '');
+}
+
+// A built-in coercion costs nothing by itself; calls in its arguments are found on their own.
+function isCostlyCall(context, node) {
+  if (node.type !== 'CallExpression') {
+    return false;
+  }
+  const { callee } = node;
+  return !(
+    callee.type === 'Identifier' &&
+    COERCIONS.has(callee.name) &&
+    !reactImports.getVariable(context, callee)?.defs?.length
+  );
 }
 
 /** @type {import('eslint').Rule.RuleModule} */
@@ -42,7 +49,13 @@ const exported = {
     return {
       CallExpression(node) {
         const initializer = node.arguments[0];
-        if (!initializer || !reactImports.isReactCall(context, node, 'useState') || !containsEagerCall(initializer)) {
+        if (
+          !initializer ||
+          !reactImports.isReactCall(context, node, 'useState') ||
+          // A hook has to run on every render, so it cannot move into an initializer function.
+          ast.someEvaluatedNode(initializer, isHookCall) ||
+          !ast.someEvaluatedNode(initializer, (current) => isCostlyCall(context, current))
+        ) {
           return;
         }
         context.report({ messageId: 'useLazyInitialization', node: initializer });
